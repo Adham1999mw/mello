@@ -328,6 +328,14 @@ const en = {
     seo: { overview: "My account", details: "Personal details" },
   },
   product: {
+    head: {
+      reviews: "{count} reviews",
+      reviewsOne: "1 review",
+      noReviews: "No reviews yet",
+      ratingLabel: "Rated {avg} out of 5 from {count} reviews. Go to the reviews",
+      oldPrice: "Was",
+      tax: "Tax included. Delivery is worked out at checkout.",
+    },
     gallery: {
       label: "Product photos",
       photoOf: "Photo {n} of {total}",

@@ -1,33 +1,34 @@
 import { useState } from "react";
 import Seo from "@/components/seo/Seo";
-import { DiscountBadge, Typography } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
 import { defaultColor, galleryImages, localized } from "@/lib/catalog/products";
-import type { ProductDetail } from "@/lib/catalog/types";
-import { formatPrice } from "./formatPrice";
+import type { ProductDetail, ReviewStats } from "@/lib/catalog/types";
 import ProductGallery from "./ProductGallery";
+import ProductHead, { type PriceInfo } from "./ProductHead";
 
 /**
  * Product page (/ar/product/layla-maxi-dress/, optional ?color=black). The product comes
  * from the server (getServerSideProps in pages/[locale]/product/[slug].tsx).
  *
- * Built step by step. Now: photos (ProductGallery), name and price.
+ * Built step by step. Now: photos (ProductGallery) and the buy box head (ProductHead).
  * Next: color and size, add to bag, details tabs, reviews.
  */
-export default function ProductPage({ product, wantedColor }: { product: ProductDetail; wantedColor: string | null }) {
-  const { t, locale } = useTranslation();
+export default function ProductPage({
+  product,
+  stats,
+  wantedColor,
+}: {
+  product: ProductDetail;
+  stats: ReviewStats;
+  wantedColor: string | null;
+}) {
+  const { locale } = useTranslation();
   // The color picker (next step) will change this.
   const [color] = useState(() => defaultColor(product, wantedColor));
 
   const name = localized(product, "name", locale);
   const images = galleryImages(product, color);
-  const variants = product.variants.filter((v) => v.color.slug === color);
-  const prices = (variants.length ? variants : product.variants).map((v) => v.price);
-  const minPrice = prices.length ? Math.min(...prices) : product.min_price;
-  const maxPrice = prices.length ? Math.max(...prices) : product.max_price;
-  const oldPrice = Math.max(0, ...variants.map((v) => v.compare_at_price ?? 0)) || null;
-  const inStock = variants.some((v) => v.stock > 0);
-  const discount = oldPrice && oldPrice > minPrice ? Math.round(((oldPrice - minPrice) / oldPrice) * 100) : 0;
+  const price = priceFor(product, color);
   const category = product.category ? localized(product.category, "name", locale) : null;
   const description = localized(product, "description", locale);
 
@@ -41,33 +42,27 @@ export default function ProductPage({ product, wantedColor }: { product: Product
       />
 
       <div className="md:mx-auto md:grid md:max-w-[1184px] md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-[72px] md:px-8 md:pt-6 md:pb-24 xl:px-0">
-        <ProductGallery images={images} name={name} priority>
-          {inStock && discount >= 1 && <DiscountBadge percent={discount} className="absolute start-4 top-4 z-10" />}
-        </ProductGallery>
+        <ProductGallery images={images} name={name} priority />
 
-        <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-7 md:sticky md:top-28 md:px-0 md:pt-1.5">
-          {category && (
-            <Typography variant="eyebrow" color="muted">
-              {category}
-            </Typography>
-          )}
-          <Typography variant="h1" color="burgundy">
-            {name}
-          </Typography>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Typography variant="h3" as="p" color="burgundy">
-              {minPrice === maxPrice
-                ? formatPrice(minPrice, locale)
-                : t("product.page.fromPrice", { price: formatPrice(minPrice, locale) })}
-            </Typography>
-            {oldPrice && oldPrice > minPrice && (
-              <Typography variant="price" as="s" color="muted">
-                {formatPrice(oldPrice, locale)}
-              </Typography>
-            )}
-          </div>
+        <div className="px-4 pt-3.5 pb-7 md:sticky md:top-28 md:px-0 md:pt-1.5">
+          <ProductHead name={name} category={category} price={price} stats={stats} />
         </div>
       </div>
     </>
   );
+}
+
+/**
+ * Price of the picked color: lowest and highest size price, the old price and the sale percent.
+ * No sale badge when that color is sold out (same rule as the product cards).
+ */
+export function priceFor(product: ProductDetail, color: string | null): PriceInfo {
+  const variants = product.variants.filter((v) => v.color.slug === color);
+  const prices = (variants.length ? variants : product.variants).map((v) => v.price);
+  const min = prices.length ? Math.min(...prices) : product.min_price;
+  const max = prices.length ? Math.max(...prices) : product.max_price;
+  const old = Math.max(0, ...variants.map((v) => v.compare_at_price ?? 0)) || null;
+  const inStock = variants.some((v) => v.stock > 0);
+  const discount = inStock && old && old > min ? Math.round(((old - min) / old) * 100) : 0;
+  return { min, max, old, discount };
 }

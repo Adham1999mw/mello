@@ -328,6 +328,14 @@ const ar: Messages = {
     seo: { overview: "حسابي", details: "البيانات الشخصية" },
   },
   product: {
+    head: {
+      reviews: "{count} تقييم",
+      reviewsOne: "تقييم واحد",
+      noReviews: "لسه مفيش تقييمات",
+      ratingLabel: "التقييم {avg} من ٥ من {count} تقييم. روحي للتقييمات",
+      oldPrice: "كان",
+      tax: "السعر شامل الضريبة. مصاريف الشحن تُحسب عند الدفع.",
+    },
     gallery: {
       label: "صور المنتج",
       photoOf: "صورة {n} من {total}",

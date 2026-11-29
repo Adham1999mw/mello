@@ -17,7 +17,11 @@ export function formatPercent(percent: number, locale: Locale): string {
   }).format(percent / 100);
 }
 
-// A plain whole number: 3 → Arabic "٣", English "3" (photo counters, review counts).
-export function formatNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 0 }).format(value);
+// A plain number: 3 → Arabic "٣", English "3" (photo counters, review counts).
+// `digits` fixes the decimals: formatNumber(4.7, "ar", 1) → "٤٫٧".
+export function formatNumber(value: number, locale: Locale, digits = 0): string {
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
 }

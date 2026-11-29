@@ -37,6 +37,9 @@ const VARIANTS = {
   bodySm: "text-sm",
   /** Captions and small meta text. */
   caption: "text-xs",
+  /** The big price on the product page. */
+  priceDisplay:
+    "font-display text-[28px] leading-none tabular-nums lining-nums md:text-[30px] rtl:text-[30px] rtl:font-medium",
   /** A featured price (lookbook). */
   price: "text-sm tracking-[0.08em] tabular-nums md:text-base rtl:tracking-normal",
   /** A price in a product grid. */
@@ -60,6 +63,7 @@ const DEFAULT_ELEMENT: Record<TypographyVariant, ElementType> = {
   body: "p",
   bodySm: "p",
   caption: "span",
+  priceDisplay: "p",
   price: "p",
   priceSm: "p",
 };
