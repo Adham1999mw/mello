@@ -55,7 +55,10 @@ const nextConfig: NextConfig = {
   // Bundle Emotion + MUI's Next.js adapter together with MUI so they share one
   // @emotion/react instance on the server. Without this, Turbopack loads a second
   // copy and MUI ignores the RTL / CSS-layer Emotion cache during SSR.
-  transpilePackages: ["@emotion/react", "@emotion/styled", "@emotion/cache", "@mui/material-nextjs"],
+  // sanitize-html (product descriptions) is bundled too: it require()s htmlparser2, which is
+  // ESM-only since v12. Left as an outside package, that require() fails on Node versions without
+  // require(esm) support (Vercel's runtime: ERR_REQUIRE_ESM, a 500 on every product page).
+  transpilePackages: ["@emotion/react", "@emotion/styled", "@emotion/cache", "@mui/material-nextjs", "sanitize-html", "htmlparser2"],
   turbopack: {
     rules: {
       "*.css": {
