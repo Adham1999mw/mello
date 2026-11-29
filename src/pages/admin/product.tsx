@@ -2,7 +2,7 @@ import { useRouter } from "next/router";
 import AdminShell from "@/components/admin/AdminShell";
 import ProductEditor from "@/components/admin/ProductEditor";
 
-export { getStaticPaths, getStaticProps } from "@/i18n/static";
+export { getStaticProps } from "@/i18n/static";
 
 // /ar/admin/product/ = new product, /ar/admin/product/?id=12 = edit product 12.
 // The id is a query parameter (not /product/12/), so the page is one static file.

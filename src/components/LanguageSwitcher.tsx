@@ -11,7 +11,8 @@ export default function LanguageSwitcher({ tone = "ink" }: { tone?: ButtonTone }
   const nextLocale = locale === "ar" ? "en" : "ar";
 
   return (
-    <Button href={localePath(nextLocale, stripLocale(asPath))} variant="text" tone={tone} size="sm">
+    // `locale={false}`: the href already has the other language (Next would add the current one).
+    <Button href={localePath(nextLocale, stripLocale(asPath))} locale={false} variant="text" tone={tone} size="sm">
       {t("common.language")}
     </Button>
   );

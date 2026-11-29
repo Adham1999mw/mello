@@ -138,12 +138,16 @@ export async function signIn(email: string, password: string): Promise<{ firstNa
   return { firstName: firstName(data.user?.user_metadata?.full_name) };
 }
 
-/** Sign in or sign up with Google (same button). Leaves the page; Google sends them back to the home page. */
-export async function signInWithGoogle(locale: Locale) {
+/**
+ * Sign in or sign up with Google (same button). Leaves the page; Google sends them back to
+ * `next` (a path without the language, default the home page). Supabase only allows return
+ * addresses listed under Auth → URL Configuration → Redirect URLs; others go to the Site URL.
+ */
+export async function signInWithGoogle(locale: Locale, next = "/") {
   const { error } = await createClient().auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: siteUrl(locale, "/"),
+      redirectTo: siteUrl(locale, next),
       queryParams: { prompt: "select_account" },
     },
   });

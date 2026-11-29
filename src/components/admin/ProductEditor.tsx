@@ -31,6 +31,7 @@ import {
 } from "@/lib/admin/api";
 import FeatureImageEditor from "./FeatureImageEditor";
 import ImagesEditor from "./ImagesEditor";
+import RichTextEditor from "./RichTextEditor";
 import SpecsEditor, { validateSpecs, type SpecsErrors } from "./SpecsEditor";
 import VariantsEditor, { variantKey, type VariantErrors } from "./VariantsEditor";
 import { useAdminError } from "./useAdminError";
@@ -251,21 +252,17 @@ export default function ProductEditor({ id }: { id: number | null }) {
               </MenuItem>
             ))}
           </TextField>
-          <TextField
+          <RichTextEditor
             label={t("admin.form.descriptionAr")}
             value={form.description_ar}
-            onChange={(e) => set({ description_ar: e.target.value })}
-            multiline
-            minRows={3}
-            slotProps={{ htmlInput: { dir: "rtl" } }}
+            onChange={(html) => set({ description_ar: html })}
+            dir="rtl"
           />
-          <TextField
+          <RichTextEditor
             label={t("admin.form.descriptionEn")}
             value={form.description_en}
-            onChange={(e) => set({ description_en: e.target.value })}
-            multiline
-            minRows={3}
-            slotProps={{ htmlInput: { dir: "ltr" } }}
+            onChange={(html) => set({ description_en: html })}
+            dir="ltr"
           />
         </div>
         <div className="flex flex-col md:flex-row md:gap-6">

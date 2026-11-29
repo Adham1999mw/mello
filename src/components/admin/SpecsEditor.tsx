@@ -1,9 +1,9 @@
-import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import { Typography } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
-import { CARE_ICONS, type AdminSize, type SpecsForm } from "@/lib/admin/api";
+import RichTextEditor from "./RichTextEditor";
+import { type AdminSize, type SpecsForm } from "@/lib/admin/api";
 
 export type SpecsErrors = Partial<Record<"fabric_weight_gsm" | "model_height_cm", string>>;
 
@@ -21,7 +21,7 @@ export function validateSpecs(specs: SpecsForm, t: ReturnType<typeof useTranslat
 }
 
 /**
- * "Fabric, care & fit" fields of a product: fabric, weight, origin, care text and symbols,
+ * "Fabric, care & fit" fields of a product: fabric, weight, origin, care text,
  * the model's height and size, and an optional delivery note. Phone first: one column,
  * Arabic and English side by side from md.
  */
@@ -39,13 +39,6 @@ export default function SpecsEditor({
   const { t, locale } = useTranslation();
   const set = (patch: Partial<SpecsForm>) => onChange({ ...specs, ...patch });
   const digits = (value: string) => value.replace(/\D/g, "").slice(0, 4);
-
-  const toggleIcon = (icon: SpecsForm["care_icons"][number]) =>
-    set({
-      care_icons: specs.care_icons.includes(icon)
-        ? specs.care_icons.filter((i) => i !== icon)
-        : CARE_ICONS.filter((i) => i === icon || specs.care_icons.includes(i)),
-    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -88,45 +81,19 @@ export default function SpecsEditor({
           onChange={(e) => set({ origin_en: e.target.value })}
           slotProps={{ htmlInput: { dir: "ltr" } }}
         />
-        <TextField
+        <RichTextEditor
           label={t("admin.specs.careAr")}
           value={specs.care_ar}
-          onChange={(e) => set({ care_ar: e.target.value })}
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { dir: "rtl" } }}
+          onChange={(html) => set({ care_ar: html })}
+          dir="rtl"
         />
-        <TextField
+        <RichTextEditor
           label={t("admin.specs.careEn")}
           value={specs.care_en}
-          onChange={(e) => set({ care_en: e.target.value })}
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { dir: "ltr" } }}
+          onChange={(html) => set({ care_en: html })}
+          dir="ltr"
         />
       </div>
-
-      <fieldset className="flex flex-col gap-2">
-        <Typography variant="subtitle" as="legend" className="mb-2">
-          {t("admin.specs.careIcons")}
-        </Typography>
-        <div className="flex flex-wrap gap-2">
-          {CARE_ICONS.map((icon) => {
-            const on = specs.care_icons.includes(icon);
-            return (
-              <Chip
-                key={icon}
-                label={t(`product.careIcons.${icon}`)}
-                color={on ? "primary" : "default"}
-                variant={on ? "filled" : "outlined"}
-                onClick={() => toggleIcon(icon)}
-                aria-pressed={on}
-                sx={{ minHeight: 44, borderRadius: 999 }}
-              />
-            );
-          })}
-        </div>
-      </fieldset>
 
       <div className="grid gap-4 md:grid-cols-2">
         <TextField
@@ -150,22 +117,18 @@ export default function SpecsEditor({
             </MenuItem>
           ))}
         </TextField>
-        <TextField
+        <RichTextEditor
           label={t("admin.specs.deliveryNoteAr")}
           value={specs.delivery_note_ar}
-          onChange={(e) => set({ delivery_note_ar: e.target.value })}
+          onChange={(html) => set({ delivery_note_ar: html })}
+          dir="rtl"
           helperText={t("admin.specs.deliveryNoteHelp")}
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { dir: "rtl" } }}
         />
-        <TextField
+        <RichTextEditor
           label={t("admin.specs.deliveryNoteEn")}
           value={specs.delivery_note_en}
-          onChange={(e) => set({ delivery_note_en: e.target.value })}
-          multiline
-          minRows={2}
-          slotProps={{ htmlInput: { dir: "ltr" } }}
+          onChange={(html) => set({ delivery_note_en: html })}
+          dir="ltr"
         />
       </div>
     </div>

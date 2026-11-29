@@ -7,9 +7,9 @@ import AuthLayout from "./AuthLayout";
 import { AUTH_TAB_IDS, AuthTabs } from "./AuthParts";
 import SignInForm from "./SignInForm";
 import SignUpForm, { type SignUpStage } from "./SignUpForm";
-import { authHref, type AuthTab } from "./useAuthPage";
+import { authHref, safeNext, type AuthTab } from "./useAuthPage";
 
-// Sign in and create account, one page (/ar/sign-in/, /en/sign-in/). Static, so it works on
+// Sign in and create account, one page (/sign-in/, /ar/sign-in/). Static, so it works on
 // Spec: docs/auth-flow-spec.md → 7.0.
 //
 //   /sign-in/                     "Sign in" tab
@@ -31,7 +31,7 @@ export default function AuthPage() {
 
   const selectTab = (target: AuthTab) => {
     if (target === tab) return;
-    router.replace(authHref(locale, { tab: target }), undefined, { shallow: true });
+    router.replace(authHref(locale, { tab: target, next: safeNext(router.query.next) }), undefined, { shallow: true });
   };
 
   // "Sign in instead": the button she pressed disappears, so put focus on the Sign in tab.

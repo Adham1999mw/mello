@@ -1,8 +1,8 @@
 import { useRouter } from "next/router";
 import { toLocale } from "./config";
 
-// Current locale from the `[locale]` route segment; pages outside it (like `/`) are Arabic.
+// Current language from Next's i18n routing (`/ar/...` = Arabic, no prefix = English).
 export function useLocale() {
-  const { query } = useRouter();
-  return toLocale(typeof query.locale === "string" ? query.locale : undefined);
+  const { locale } = useRouter();
+  return toLocale(locale);
 }

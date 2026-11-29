@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { CareIcon, Json, ReviewStatus, Tables } from "@/lib/supabase/database.types";
+import type { Json, ReviewStatus, Tables } from "@/lib/supabase/database.types";
 import { productImageUrl } from "@/lib/catalog/products";
 import type { ImageFit } from "@/lib/catalog/types";
 
@@ -57,7 +57,6 @@ export type SpecsForm = {
   origin_en: string;
   care_ar: string;
   care_en: string;
-  care_icons: CareIcon[];
   /** cm, digits only */
   model_height_cm: string;
   /** a size code, "" = not set */
@@ -65,24 +64,6 @@ export type SpecsForm = {
   delivery_note_ar: string;
   delivery_note_en: string;
 };
-
-/** Care symbols the admin can pick, in this order (allowed by the database check). */
-export const CARE_ICONS: CareIcon[] = [
-  "wash_30",
-  "wash_40",
-  "hand_wash",
-  "no_wash",
-  "no_bleach",
-  "no_tumble_dry",
-  "tumble_dry_low",
-  "dry_flat",
-  "line_dry",
-  "iron_low",
-  "iron_medium",
-  "no_iron",
-  "dry_clean",
-  "no_dry_clean",
-];
 
 const emptySpecs = (): SpecsForm => ({
   fabric_ar: "",
@@ -92,7 +73,6 @@ const emptySpecs = (): SpecsForm => ({
   origin_en: "",
   care_ar: "",
   care_en: "",
-  care_icons: [],
   model_height_cm: "",
   model_size_code: "",
   delivery_note_ar: "",
@@ -225,7 +205,6 @@ export async function getAdminProduct(id: number): Promise<ProductForm | null> {
       origin_en: data.origin_en ?? "",
       care_ar: data.care_ar ?? "",
       care_en: data.care_en ?? "",
-      care_icons: data.care_icons ?? [],
       model_height_cm: data.model_height_cm == null ? "" : String(data.model_height_cm),
       model_size_code: data.model_size_code ?? "",
       delivery_note_ar: data.delivery_note_ar ?? "",
@@ -280,7 +259,6 @@ export async function saveProduct(form: ProductForm, removedImages: string[] = [
     origin_en: form.specs.origin_en.trim(),
     care_ar: form.specs.care_ar.trim(),
     care_en: form.specs.care_en.trim(),
-    care_icons: form.specs.care_icons,
     model_height_cm: form.specs.model_height_cm.trim(),
     model_size_code: form.specs.model_size_code,
     delivery_note_ar: form.specs.delivery_note_ar.trim(),

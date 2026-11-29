@@ -7,6 +7,8 @@ import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
 import { formatPrice } from "./formatPrice";
 import ProductImageSlider from "./ProductImageSlider";
+import { useQuickView } from "@/components/quickview/QuickViewProvider";
+import { IconButton } from "@/components/ui";
 
 // One product in a grid, in the "gallery" style: swipeable photos, then the name,
 // price, colors and sizes under them, lined up at the start (right in Arabic, left in English).
@@ -16,6 +18,7 @@ import ProductImageSlider from "./ProductImageSlider";
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const { t, locale } = useTranslation();
   const [pickedColor, setPickedColor] = useState(product.default_color_slug);
+  const quickView = useQuickView();
 
   const view = colorView(product, pickedColor);
   const name = localized(product, "name", locale);
@@ -58,6 +61,20 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
             {t("home.products.soldOut")}
           </span>
         )}
+        {/* Quick view: color, size and Add to bag without leaving the page (opens on this color). */}
+        <IconButton
+          label={t("quickView.open", { name })}
+          tone="burgundy"
+          size="sm"
+          onClick={() => quickView.open(product.slug, view?.color.slug ?? null)}
+          className="absolute end-2 bottom-2 z-10 rounded-full bg-ivory/80 shadow-[0_8px_18px_-10px_rgb(42_4_13/0.5)] backdrop-blur-sm hover:bg-ivory"
+        >
+          {/* Eye: "have a look". Filled pupil so it reads at this small size. */}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" strokeLinejoin="round" />
+            <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+          </svg>
+        </IconButton>
       </ProductImageSlider>
 
       <Link href={href} className="mt-3 block rounded-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy">

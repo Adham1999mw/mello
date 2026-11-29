@@ -50,6 +50,7 @@ export function Thumbs({
           )}
         >
           <Image src={img.url} alt={altOf(img)} fill sizes={large ? "(min-width: 768px) 84px, 52px" : "52px"} className="object-cover" />
+          {/* Current photo: a 2px ring with a thin gap of the background inside it. */}
           <span
             aria-hidden="true"
             className={cn(
@@ -60,7 +61,16 @@ export function Thumbs({
                   ? "shadow-[inset_0_0_0_2px] shadow-champagne"
                   : "shadow-[inset_0_0_0_2px] shadow-burgundy",
             )}
-          />
+          >
+            {i === current && (
+              <span
+                className={cn(
+                  "absolute inset-0.5 rounded-[inherit] border-2",
+                  tone === "dark" ? "border-burgundy-deep" : "border-ivory",
+                )}
+              />
+            )}
+          </span>
         </button>
       ))}
     </div>

@@ -1,6 +1,7 @@
 import Head from "next/head";
 import { useTranslation } from "@/i18n/useTranslation";
-import { locales } from "@/i18n/config";
+import { defaultLocale, locales } from "@/i18n/config";
+import { localePath } from "@/i18n/static";
 import { DEFAULT_OG_IMAGE, OG_LOCALES, absoluteUrl } from "@/lib/seo/site";
 
 type SeoProps = {
@@ -16,13 +17,18 @@ type SeoProps = {
   noindex?: boolean;
   /** Structured data (schema.org JSON-LD) objects for this page. */
   jsonLd?: object[];
+  /**
+   * The page's path without the language ("/product/layla"). Adds the canonical link (so
+   * "?color=" copies count as the same page) and the Arabic / English versions for Google.
+   */
+  path?: string;
 };
 
 /**
  * Title, description, Open Graph and Twitter tags for a page.
  * Put one in every page. Site-wide tags (icons, manifest, theme color) are in _app.tsx.
  */
-export default function Seo({ title, description, image, type = "website", noindex, jsonLd }: SeoProps) {
+export default function Seo({ title, description, image, type = "website", noindex, jsonLd, path }: SeoProps) {
   const { t, locale } = useTranslation();
 
   const siteName = t("seo.siteName");
@@ -42,6 +48,17 @@ export default function Seo({ title, description, image, type = "website", noind
         content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"}
         key="robots"
       />
+
+      {path && !noindex && (
+        <>
+          <link rel="canonical" href={absoluteUrl(localePath(locale, path))} key="canonical" />
+          <meta property="og:url" content={absoluteUrl(localePath(locale, path))} key="og:url" />
+          {locales.map((l) => (
+            <link rel="alternate" hrefLang={l} href={absoluteUrl(localePath(l, path))} key={`hreflang-${l}`} />
+          ))}
+          <link rel="alternate" hrefLang="x-default" href={absoluteUrl(localePath(defaultLocale, path))} key="hreflang-default" />
+        </>
+      )}
 
       <meta property="og:site_name" content={siteName} key="og:site_name" />
       <meta property="og:type" content={type} key="og:type" />

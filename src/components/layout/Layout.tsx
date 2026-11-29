@@ -5,9 +5,9 @@ import Footer from "./Footer";
 import Header from "./Header";
 
 const AUTH_PAGES = new Set([
-  "/[locale]/sign-in",
-  "/[locale]/forgot-password",
-  "/[locale]/reset-password",
+  "/sign-in",
+  "/forgot-password",
+  "/reset-password",
 ]);
 
 // Shared frame for every page: the site header on top, the page content, the footer, and on
@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // The admin dashboard has its own top bar (see components/admin/AdminShell), and the
   // sign-in pages have their own full-screen frame (see components/auth/AuthLayout).
-  if (pathname.startsWith("/[locale]/admin") || AUTH_PAGES.has(pathname)) return <>{children}</>;
+  if (pathname.startsWith("/admin") || AUTH_PAGES.has(pathname)) return <>{children}</>;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-ivory text-ink">

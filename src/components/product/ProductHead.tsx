@@ -18,6 +18,21 @@ export type PriceInfo = {
  * Top of the buy box: category, name, rating, price, sale badge and the tax line.
  * Shared by the product page and (later) Quick view. `nameAs`: the page's <h1>, a <h2> in Quick view.
  */
+/**
+ * Smooth scroll to the reviews (a plain jump for people who asked for less motion). The section's
+ * scroll-margin keeps its title out from under the sticky header. Focus moves there too, so
+ * keyboard and screen reader users continue from the reviews.
+ */
+function scrollToReviews(event: React.MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById("reviews");
+  if (!target) return; // let the browser follow the link
+  event.preventDefault();
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  target.focus({ preventScroll: true });
+  history.replaceState(history.state, "", "#reviews");
+}
+
 export default function ProductHead({
   name,
   category,
@@ -38,7 +53,7 @@ export default function ProductHead({
     count === 1 && locale === "en" ? t("product.head.reviewsOne") : t("product.head.reviews", { count: formatNumber(count, locale) });
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2 md:gap-2.5">
       {category && (
         <Typography variant="eyebrow" color="wine">
           {category}
@@ -49,9 +64,10 @@ export default function ProductHead({
       </Typography>
 
       {count > 0 ? (
-        // Jumps to the reviews further down the page (section id="reviews").
+        // Slides down to the reviews further down the page (section id="reviews").
         <a
           href="#reviews"
+          onClick={scrollToReviews}
           aria-label={t("product.head.ratingLabel", { avg, count: formatNumber(count, locale) })}
           className={cn(
             typography("bodySm"),

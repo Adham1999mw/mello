@@ -17,6 +17,8 @@ const VARIANTS = {
   h2: "font-display text-2xl leading-tight md:text-[28px] rtl:leading-[1.4] rtl:font-medium",
   /** Featured item name (lookbook look). */
   h3: "font-display text-[22px] leading-tight md:text-[26px] rtl:font-medium",
+  /** Accordion row title ("Description", "Fabric & care"). */
+  accordion: "font-display text-xl leading-tight rtl:text-[21px] rtl:font-medium",
   /** Product card name. */
   h4: "font-display text-[17px] leading-[1.25] font-medium md:text-xl",
   /** Bold sans line for small headings inside forms and lists. */
@@ -55,6 +57,7 @@ const DEFAULT_ELEMENT: Record<TypographyVariant, ElementType> = {
   h2: "h2",
   h3: "h3",
   h4: "h4",
+  accordion: "span",
   subtitle: "h3",
   eyebrow: "p",
   label: "span",

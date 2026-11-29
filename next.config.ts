@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 // Hosted on Vercel (a real Node server): getServerSideProps, API routes (`pages/api`),
 // the proxy (src/proxy.ts), Supabase on the server and image optimization all work.
-// URLs: `/` and `/en/` (English), `/ar/` (Arabic), from `src/pages/[locale]/`.
+// URLs (Next's built-in i18n routing): English is the default and has no prefix
+// (/product/layla/), Arabic is under /ar/ (/ar/product/layla/).
 
 // Supabase proxy: the browser calls `/supabase/...` on our own domain and Next forwards it to
 // the Supabase project, e.g.
@@ -23,6 +24,12 @@ if (!supabaseUrl || supabaseUrl.includes("your-project-ref") || !supabaseKey || 
 }
 
 const nextConfig: NextConfig = {
+  i18n: {
+    locales: ["en", "ar"],
+    defaultLocale: "en",
+    // Don't send visitors to /ar/ by their browser language: the address decides.
+    localeDetection: false,
+  },
   env: {
     // Read by src/lib/supabase/client.ts; empty = call Supabase directly.
     NEXT_PUBLIC_SUPABASE_PROXY_PATH: useSupabaseProxy ? SUPABASE_PROXY_PATH : "",

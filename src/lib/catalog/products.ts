@@ -241,7 +241,7 @@ export async function getProductBySlug(
     .select(
       `id, slug, name_ar, name_en, description_ar, description_en, is_featured,
        fabric_ar, fabric_en, fabric_weight_gsm, origin_ar, origin_en, care_ar, care_en,
-       care_icons, model_height_cm, model_size_code, delivery_note_ar, delivery_note_en,
+       model_height_cm, model_size_code, delivery_note_ar, delivery_note_en,
        category:categories ( id, slug, name_ar, name_en, parent_id ),
        images:product_images ( id, url, alt_ar, alt_en, sort_order, color:colors ( slug ) ),
        variants:product_variants (
@@ -296,7 +296,6 @@ export async function getProductBySlug(
       origin_en: data.origin_en,
       care_ar: data.care_ar,
       care_en: data.care_en,
-      care_icons: data.care_icons ?? [],
       model_height_cm: data.model_height_cm,
       model_size_code: data.model_size_code,
       delivery_note_ar: data.delivery_note_ar,
@@ -345,6 +344,40 @@ export function defaultColor(product: ProductDetail, wanted?: string | null): st
   if (wanted && product.colors.some((c) => c.slug === wanted)) return wanted;
   const inStock = product.variants.find((v) => v.stock > 0);
   return inStock?.color.slug ?? product.colors[0]?.slug ?? null;
+}
+
+/** At or below this stock a size shows "Only 2 left" and a small dot. */
+export const LOW_STOCK = 3;
+
+/**
+ * The sizes of a product for one color, in order, with the variant (if that color comes in
+ * that size) and whether it can be bought.
+ */
+export function sizesForColor(product: ProductDetail, colorSlug: string | null) {
+  return product.sizes.map((size) => {
+    const variant = product.variants.find((v) => v.color.slug === colorSlug && v.size.code === size.code);
+    const stock = variant?.stock ?? 0;
+    return { size, variant, stock, soldOut: stock <= 0, low: stock > 0 && stock <= LOW_STOCK };
+  });
+}
+
+/**
+ * The size to have picked for a color: `keep` if that color has it in stock, else the first
+ * size in stock (S → XL), else the first size the color comes in. Null if it has no sizes.
+ */
+export function defaultSize(product: ProductDetail, colorSlug: string | null, keep?: string | null): string | null {
+  const sizes = sizesForColor(product, colorSlug).filter((s) => s.variant);
+  return (
+    sizes.find((s) => s.size.code === keep && !s.soldOut)?.size.code ??
+    sizes.find((s) => !s.soldOut)?.size.code ??
+    sizes[0]?.size.code ??
+    null
+  );
+}
+
+/** True when the color has stock in at least one size. */
+export function colorInStock(product: ProductDetail, colorSlug: string): boolean {
+  return product.variants.some((v) => v.color.slug === colorSlug && v.stock > 0);
 }
 
 /** The variant for a picked color + size, or undefined if that combination isn't sold. */

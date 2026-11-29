@@ -1,5 +1,4 @@
 import {
-  deleteMyReview,
   getMyReview,
   getReviewStats,
   listReviews,
@@ -19,7 +18,7 @@ import { toError } from "./products";
  *   const [submit, { isLoading }] = useSubmitReviewMutation();
  *   await submit({ slug, productId, rating: 5, body }).unwrap();
  *
- * Writing, editing or deleting a review refetches her review and the public summary + list.
+ * Sending a review refetches her review (so the button turns into "You reviewed this product").
  */
 const reviewTags = (slug: string) =>
   (["mine", "stats", "list"] as const).map((kind) => ({ type: "Review" as const, id: `${kind}-${slug}` }));
@@ -57,26 +56,13 @@ export const reviewsApi = api.injectEndpoints({
       providesTags: (_r, _e, slug) => [{ type: "Review", id: `mine-${slug}` }],
     }),
     submitReview: build.mutation<MyReview, ReviewInput & { slug: string }>({
-      async queryFn({ productId, rating, body, reviewId }) {
+      async queryFn({ productId, rating, body }) {
         try {
-          return { data: await submitReview({ productId, rating, body, reviewId }) };
+          return { data: await submitReview({ productId, rating, body }) };
         } catch (error) {
           return { error: toError(error) };
         }
       },
-      // Editing an approved review sends it back to "pending", so it leaves the public list.
-      invalidatesTags: (_r, _e, { slug }) => reviewTags(slug),
-    }),
-    deleteMyReview: build.mutation<null, { slug: string; reviewId: number }>({
-      async queryFn({ reviewId }) {
-        try {
-          await deleteMyReview(reviewId);
-          return { data: null };
-        } catch (error) {
-          return { error: toError(error) };
-        }
-      },
-      // Her review may have been approved, so the public summary and list change too.
       invalidatesTags: (_r, _e, { slug }) => reviewTags(slug),
     }),
   }),
@@ -87,5 +73,4 @@ export const {
   useListReviewsQuery,
   useGetMyReviewQuery,
   useSubmitReviewMutation,
-  useDeleteMyReviewMutation,
 } = reviewsApi;

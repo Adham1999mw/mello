@@ -19,7 +19,8 @@ type Props = {
   name: string;
   /**
    * "page": thumbnails under the photo on phones, in a column beside it from md.
-   * "compact": thumbnails always under the photo (Quick view).
+   * "compact": thumbnails always under the photo; a shorter 4:5 photo, edge to edge on
+   * phones, 2:3 with rounded corners from md (Quick view).
    */
   layout?: "page" | "compact";
   /** Load the first photo right away (it is the page's main image). */
@@ -60,7 +61,7 @@ export default function ProductGallery({ images, name, layout = "page", priority
         page && "md:grid-cols-[84px_minmax(0,1fr)] md:items-start md:gap-[18px]",
       )}
     >
-      <div className={cn("relative min-w-0 overflow-hidden bg-leather", page ? "md:col-start-2 md:row-start-1 md:rounded-brand" : "rounded-brand")}>
+      <div className={cn("relative min-w-0 overflow-hidden bg-leather", page ? "md:col-start-2 md:row-start-1 md:rounded-brand" : "md:rounded-brand")}>
         <Swiper
           dir={dir}
           modules={[A11y, Keyboard]}
@@ -82,13 +83,16 @@ export default function ProductGallery({ images, name, layout = "page", priority
                 type="button"
                 onClick={() => setZoomAt(i)}
                 aria-label={t("product.gallery.zoom")}
-                className="relative block aspect-[2/3] w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy"
+                className={cn(
+                  "relative block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy",
+                  page ? "aspect-[2/3]" : "aspect-[4/5] md:aspect-[2/3]",
+                )}
               >
                 <Image
                   src={img.url}
                   alt={alt(img)}
                   fill
-                  sizes={page ? "(min-width: 1280px) 620px, (min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 420px, 100vw"}
+                  sizes={page ? "(min-width: 1280px) 620px, (min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 340px, 100vw"}
                   priority={priority && i === 0}
                   loading={priority && i === 0 ? undefined : "lazy"}
                   className="object-cover"
@@ -156,7 +160,7 @@ export default function ProductGallery({ images, name, layout = "page", priority
           className={
             page
               ? "relative z-10 -mt-6 rounded-t-sheet bg-ivory px-4 pt-[18px] pb-1 md:sticky md:top-28 md:col-start-1 md:row-start-1 md:mt-0 md:flex-col md:gap-3 md:overflow-visible md:rounded-none md:bg-transparent md:p-0"
-              : "pt-3"
+              : "px-5 pt-3 md:px-0"
           }
           large={page}
         />
@@ -169,11 +173,11 @@ export default function ProductGallery({ images, name, layout = "page", priority
   );
 }
 
+// "Expand" (corner arrows): opens the full-screen photo view.
 function ZoomIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-      <circle cx="10.5" cy="10.5" r="6.5" />
-      <path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" strokeLinecap="round" />
+      <path d="M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

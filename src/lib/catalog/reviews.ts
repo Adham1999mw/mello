@@ -3,8 +3,8 @@ import type { MyReview, Review, ReviewPage, ReviewQuery, ReviewStats } from "./t
 
 /**
  * Product reviews (supabase/migrations/20261129000000_reviews.sql).
- * Anyone signed in can review a product once: stars + a comment. A new or edited
- * review waits for an admin to approve it; only approved reviews are public.
+ * Anyone signed in can review a product once: stars + a comment. It can't be edited or
+ * deleted afterwards, and it waits for an admin to approve it; only approved reviews are public.
  *
  *   const stats = await getReviewStats("mariam-knit-set");      // 4.7 from 48 reviews
  *   const page  = await listReviews({ slug: "mariam-knit-set" }); // first 3, newest first
@@ -76,8 +76,6 @@ export type ReviewInput = {
   rating: number;
   /** 10 to 2000 characters */
   body: string;
-  /** Set to edit her existing review instead of writing a new one. */
-  reviewId?: number | null;
 };
 
 /** Problems the form can show before sending. Empty = OK. */
@@ -91,23 +89,20 @@ export function validateReview(input: Pick<ReviewInput, "rating" | "body">) {
 }
 
 /**
- * Writes or edits the signed-in customer's review. It is saved as "pending" either way.
- * Errors: code 23505 = she already reviewed this product (edit it instead),
+ * Sends the signed-in customer's review (saved as "pending"). One per product, and it can't
+ * be edited or deleted afterwards.
+ * Errors: code 23505 = she already reviewed this product,
  * 42501 = not signed in.
  */
 export async function submitReview(input: ReviewInput, client?: Client): Promise<MyReview> {
   const supabase = getClient(client);
   const values = { rating: input.rating, body: input.body.trim() };
   const columns = "id, rating, body, status, created_at, updated_at";
-  const { data, error } = input.reviewId
-    ? await supabase.from("reviews").update(values).eq("id", input.reviewId).select(columns).single()
-    : await supabase.from("reviews").insert({ product_id: input.productId, ...values }).select(columns).single();
+  const { data, error } = await supabase
+    .from("reviews")
+    .insert({ product_id: input.productId, ...values })
+    .select(columns)
+    .single();
   if (error) throw error;
   return data;
-}
-
-/** Deletes the signed-in customer's own review. */
-export async function deleteMyReview(reviewId: number, client?: Client) {
-  const { error } = await getClient(client).from("reviews").delete().eq("id", reviewId);
-  if (error) throw error;
 }

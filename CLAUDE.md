@@ -34,7 +34,7 @@ All brand values live in **`src/theme/brand.ts`**: `COLORS`, `FONTS`, `BREAKPOIN
 ## 2a. Use the design system for buttons and text
 
 Buttons and text come from **`@/components/ui`**: `Button`, `IconButton`, `Typography`
-(live examples at `/ar/design-system/` and `/en/design-system/`).
+(live examples at `/design-system/` and `/ar/design-system/`).
 
 - Never style a `<button>`, a button-looking link, a heading or a text style by hand.
   Use `<Button variant tone size>`, `<IconButton label>` and `<Typography variant>`.
@@ -55,7 +55,10 @@ The site runs on Vercel (a real Node server; see README → Deploying).
   For public data, use `createAnonClient()` (`src/lib/supabase/anon.ts`, no cookies) so the page
   can be cached with a `Cache-Control: s-maxage` header. For the signed-in user, use
   `src/lib/supabase/server.ts`.
-- Pages with no per-request data stay static: `export { getStaticPaths, getStaticProps } from "@/i18n/static"`.
+- Pages with no per-request data stay static: `export { getStaticProps } from "@/i18n/static"`.
+- Languages use Next's built-in i18n routing (`i18n` in `next.config.ts`): English is the default with
+  no prefix (`/product/x/`), Arabic is under `/ar/`. Pages live directly in `src/pages/`. Read the
+  language with `useTranslation()` / `useLocale()`, and build links with `localePath(locale, path)`.
 - `/public` files are referenced by their plain path (`/brand/x.webp`).
 
 Full details: [docs/design-guidelines.md](docs/design-guidelines.md).

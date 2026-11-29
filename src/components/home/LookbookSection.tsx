@@ -13,6 +13,7 @@ import { useListProductsQuery } from "@/store/services/products";
 import { BREAKPOINTS } from "@/theme/brand";
 import { formatPrice } from "@/components/product/formatPrice";
 import { Button, DiscountBadge, IconButton, Typography } from "@/components/ui";
+import { useQuickView } from "@/components/quickview/QuickViewProvider";
 
 // Homepage lookbook: a centered carousel where the look in the middle is large and the
 // looks beside it are smaller and faded. Built on Swiper (coverflow effect, no rotation).
@@ -54,6 +55,7 @@ function Lookbook({ items }: { items: LookbookItem[] }) {
   const { t, locale, dir } = useTranslation();
   const [swiper, setSwiper] = useState<SwiperInstance | null>(null);
   const [active, setActive] = useState(0);
+  const quickView = useQuickView();
 
   // Swiper's loop needs more slides than are on screen, so the items are repeated until
   // there are enough. The real item is always `index % items.length`.
@@ -134,7 +136,19 @@ function Lookbook({ items }: { items: LookbookItem[] }) {
             >
               {/* Height follows the screen width on phones, the screen height on larger screens,
                   and never takes more than ~60% of the visible height. */}
-              <div className="relative h-[80vw] max-h-[60svh] md:h-[60svh] md:max-h-[640px]">
+              {/* The look in the middle opens Quick view; a side look only slides to the middle
+                  (Swiper's slideToClickedSlide). Only the middle one can be reached with Tab. */}
+              <button
+                type="button"
+                tabIndex={i % items.length === active ? 0 : -1}
+                aria-label={t("quickView.open", { name: slideName })}
+                onClick={(e) => {
+                  if (e.currentTarget.closest(".swiper-slide")?.classList.contains("swiper-slide-active")) {
+                    quickView.open(slide.slug);
+                  }
+                }}
+                className="relative block h-[80vw] max-h-[60svh] w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy md:h-[60svh] md:max-h-[640px]"
+              >
                 <Image
                   src={slide.image_url}
                   alt={altText(slide, locale)}
@@ -143,7 +157,7 @@ function Lookbook({ items }: { items: LookbookItem[] }) {
                   sizes="(min-width: 1024px) 340px, 34vw"
                   className={slide.image_fit === "contain" ? "object-contain" : "object-cover"}
                 />
-              </div>
+              </button>
             </SwiperSlide>
           );
         })}

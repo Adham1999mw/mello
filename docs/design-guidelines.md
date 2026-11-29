@@ -110,7 +110,7 @@ letter spacing, a size up, Markazi Text 500) are built into every variant.
 
 ## Buttons
 
-All buttons come from `src/components/ui`. Live examples: `/ar/design-system/`, `/en/design-system/`.
+All buttons come from `src/components/ui`. Live examples: `/design-system/`, `/ar/design-system/`.
 
 **`Button`**: `variant` × `tone`, plus `size` and `fullWidth`.
 

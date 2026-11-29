@@ -18,7 +18,7 @@ export default function NewArrivalsSection() {
   });
 
   return (
-    <section aria-labelledby="new-arrivals-title" className="bg-ivory px-5 py-14 text-ink md:px-14 md:py-20">
+    <section id="new-arrivals" aria-labelledby="new-arrivals-title" className="scroll-mt-20 bg-ivory px-5 py-14 text-ink md:px-14 md:py-20">
       <div className="mb-8 flex items-end justify-between gap-4 md:mb-10">
         <div>
           <Typography variant="eyebrow" color="muted">

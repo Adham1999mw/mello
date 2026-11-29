@@ -5,7 +5,7 @@ import HeroSection from "./HeroSection";
 import LookbookSection from "./LookbookSection";
 import NewArrivalsSection from "./NewArrivalsSection";
 
-// The home page. Rendered by `/` (English) and `/[locale]/` (`/ar/`, `/en/`).
+// The home page. Rendered at `/` (English) and `/ar/` (Arabic).
 export default function HomePage() {
   const { t, locale } = useTranslation();
 

@@ -11,7 +11,7 @@ import { toLocalPhone } from "@/lib/auth/form";
 import { signUpSchema, type SignUpValues } from "@/lib/auth/schemas";
 import AuthHeader from "./AuthHeader";
 import { MailIcon } from "./AuthIcons";
-import { AFTER_AUTH_PATH } from "./useAuthPage";
+import { useAfterAuthPath } from "./useAuthPage";
 import { ErrorBanner, GoogleButton, OrDivider, StatusBadge, SubmitButton } from "./AuthParts";
 
 // The "Create account" tab of the sign-in page (AuthPage). Spec: docs/auth-flow-spec.md → 7.2.
@@ -33,6 +33,7 @@ type SignUpFormProps = {
 export default function SignUpForm({ onSwitchToSignIn, onStageChange }: SignUpFormProps) {
   const router = useRouter();
   const { t, locale } = useTranslation();
+  const afterAuth = useAfterAuthPath();
   const [stage, setStageState] = useState<SignUpStage>("form");
   const setStage = (value: SignUpStage) => {
     setStageState(value);
@@ -70,7 +71,7 @@ export default function SignUpForm({ onSwitchToSignIn, onStageChange }: SignUpFo
           title: name ? t("auth.toast.signedUp.title", { name }) : t("auth.toast.signedUp.titleNoName"),
           message: t("auth.toast.signedUp.message"),
         });
-        router.push(localePath(locale, AFTER_AUTH_PATH));
+        router.push(localePath(locale, afterAuth));
       } else {
         toast.success({ title: t("auth.toast.confirmSent.title"), message: t("auth.toast.confirmSent.message") });
         setStage("confirm");
@@ -91,7 +92,7 @@ export default function SignUpForm({ onSwitchToSignIn, onStageChange }: SignUpFo
     setGoogleLoading(true);
     setPendingToast("google"); // shown by AuthListener when Google sends her back
     try {
-      await signInWithGoogle(locale); // leaves the page
+      await signInWithGoogle(locale, afterAuth); // leaves the page
     } catch {
       setGoogleLoading(false);
       setError("root", { message: t("auth.errors.generic") });

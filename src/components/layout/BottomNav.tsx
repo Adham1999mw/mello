@@ -59,12 +59,15 @@ export default function BottomNav() {
   const { hidden } = useHideOnScroll();
   const inHeroTop = useInHeroTop(pathname);
 
+  // The product page has its own bar at the bottom (quantity + Add to bag) in this place.
+  if (pathname === "/product/[slug]") return null;
+
   // Hidden while scrolling down (like the header), shown on scroll up,
   // but never in the first quarter of the hero.
   const hide = hidden || inHeroTop;
 
   // Home is active only on the home page; other tabs also on their sub-pages (e.g. /shop/dresses).
-  const currentPath = stripLocale(asPath); // "/en/shop/" -> "/shop"
+  const currentPath = stripLocale(asPath); // "/ar/shop/" -> "/shop"
   const isActive = (href: string) => (href === "/" ? isHomePage(pathname) : currentPath.startsWith(href));
 
   return (

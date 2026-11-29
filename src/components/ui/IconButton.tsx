@@ -7,11 +7,15 @@ import { cn } from "./cn";
 //            outline  round with a thin border, fills on hover (carousel arrows)
 //   tone     current  takes the parent's text color (cream on the hero, burgundy on ivory). The default.
 //            ink | burgundy | champagne | danger
+//   size     md  44px. The default.
+//            sm  32px to look at, for buttons sitting on a small photo (Quick view on a product
+//                card). An invisible layer keeps the tap area 44px, so it's still easy to hit.
 //
 // `label` is required: it is what screen readers say, because there is no visible text.
 
 export type IconButtonVariant = "plain" | "outline";
 export type IconButtonTone = "current" | "ink" | "burgundy" | "champagne" | "danger";
+export type IconButtonSize = "md" | "sm";
 
 const TONES: Record<IconButtonTone, Record<IconButtonVariant, string>> = {
   current: {
@@ -43,6 +47,7 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   label: string;
   variant?: IconButtonVariant;
   tone?: IconButtonTone;
+  size?: IconButtonSize;
   /** The icon, usually a 20–22px `<svg aria-hidden="true">` drawn with `currentColor`. */
   children: ReactNode;
   /** Extra classes for layout only (margins, position). */
@@ -53,6 +58,7 @@ export default function IconButton({
   label,
   variant = "plain",
   tone = "current",
+  size = "md",
   type = "button",
   className,
   children,
@@ -63,7 +69,11 @@ export default function IconButton({
       type={type}
       aria-label={label}
       className={cn(
-        "flex size-11 shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
+        "flex shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
+        // sm: the invisible 44px tap layer needs a positioned button (unless it already is, e.g. `absolute`).
+        size === "sm"
+          ? cn("size-8 after:absolute after:-inset-1.5 after:content-['']", !/\b(absolute|fixed|sticky)\b/.test(className ?? "") && "relative")
+          : "size-11",
         "focus-visible:outline-2 focus-visible:outline-offset-2",
         "disabled:pointer-events-none disabled:opacity-40",
         variant === "outline" ? "rounded-full border" : "rounded-brand",

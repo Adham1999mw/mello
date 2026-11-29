@@ -9,6 +9,7 @@ import GlobalStyles from "@mui/material/GlobalStyles";
 import { ThemeProvider } from "@mui/material/styles";
 import Layout from "@/components/layout/Layout";
 import StoreProvider from "@/store/StoreProvider";
+import QuickViewProvider from "@/components/quickview/QuickViewProvider";
 import { Toaster } from "@/components/ui";
 import createAppTheme from "@/theme/theme";
 import createEmotionCache from "@/lib/emotion/createEmotionCache";
@@ -78,9 +79,11 @@ export default function MyApp({ Component, pageProps, emotionCache }: MyAppProps
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <StoreProvider>
-          <Layout>
-            <Component {...pageProps} />
-          </Layout>
+          <QuickViewProvider>
+            <Layout>
+              <Component {...pageProps} />
+            </Layout>
+          </QuickViewProvider>
           <Toaster />
         </StoreProvider>
       </ThemeProvider>

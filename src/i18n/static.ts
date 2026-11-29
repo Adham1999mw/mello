@@ -1,43 +1,41 @@
-import type { GetStaticPaths, GetStaticProps } from "next";
-import { locales, type Locale } from "./config";
+import type { GetStaticProps } from "next";
+import { defaultLocale, toLocale, type Locale } from "./config";
 
-// Localized pages live under `src/pages/[locale]/` (`/ar/...`, `/en/...`), instead of Next's
-// built-in i18n routing. Static pages are pre-rendered once per locale with these helpers:
+// Languages come from Next's built-in i18n routing (`i18n` in next.config.ts):
+//   English (default) has no prefix:  /product/layla/
+//   Arabic is under /ar/:             /ar/product/layla/
+// Next builds each static page once per language. Pages with no per-request data use:
 //
-//   export { getStaticPaths, getStaticProps } from "@/i18n/static";
+//   export { getStaticProps } from "@/i18n/static";
 //
-// Pages that load data per request use `getServerSideProps` instead and return `locale` from
-// `params.locale` in their props (see pages/[locale]/product/[slug].tsx).
-//
-// `/` also serves the English home page (see src/pages/index.tsx).
-export const getStaticPaths: GetStaticPaths = async () => ({
-  paths: locales.map((locale) => ({ params: { locale } })),
-  fallback: false,
+// Pages that load data per request use `getServerSideProps` and return `locale` (from the
+// context) in their props (see pages/product/[slug].tsx).
+export const getStaticProps: GetStaticProps<{ locale: Locale }> = async ({ locale }) => ({
+  props: { locale: toLocale(locale) },
 });
 
-export const getStaticProps: GetStaticProps<{ locale: Locale }, { locale: Locale }> = async ({
-  params,
-}) => ({
-  props: { locale: params!.locale },
-});
-
-/** Path of `path` (e.g. "/products?sort=new") in `locale`, e.g. "/en/products/?sort=new". */
+/**
+ * Address of `path` (e.g. "/products?sort=new") in `locale`: "/products/?sort=new" in English,
+ * "/ar/products/?sort=new" in Arabic. Links in the page's own language can use it as is; a link
+ * to the other language must also pass `locale={false}` to <Link> (or Next adds the current one).
+ */
 export function localePath(locale: Locale, path = "/"): string {
   const [pathname, query] = path.split("?");
   const clean = pathname.replace(/^\/+|\/+$/g, "");
-  const localized = clean ? `/${locale}/${clean}/` : `/${locale}/`;
+  const prefix = locale === defaultLocale ? "" : `/${locale}`;
+  const localized = clean ? `${prefix}/${clean}/` : `${prefix}/`;
   return query ? `${localized}?${query}` : localized;
 }
 
-/** True on the home page: `/` (English) or `/ar/`, `/en/` (the `[locale]` index page). */
+/** True on the home page (`/` in English, `/ar/` in Arabic: the same route). */
 export function isHomePage(pathname: string): boolean {
-  return pathname === "/" || pathname === "/[locale]";
+  return pathname === "/";
 }
 
-/** Strips the leading locale segment from a router path: "/en/products/" -> "/products/". */
+/** The path without the language and query: "/ar/products/?x=1" -> "/products/"... -> "/products". */
 export function stripLocale(asPath: string): string {
   const [pathname] = asPath.split(/[?#]/);
   const parts = pathname.split("/").filter(Boolean);
-  if (locales.includes(parts[0] as Locale)) parts.shift();
+  if (parts[0] === "ar" || parts[0] === "en") parts.shift();
   return `/${parts.join("/")}`;
 }

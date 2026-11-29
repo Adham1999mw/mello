@@ -1,13 +1,16 @@
 import { useState } from "react";
 import Head from "next/head";
 import {
+  Accordion,
   Button,
+  ColorSwatch,
   DiscountBadge,
   IconButton,
   PasswordField,
   PasswordRules,
   PhoneField,
   SegmentedTabs,
+  SizeOption,
   TextField,
   Typography,
   toast,
@@ -18,9 +21,10 @@ import {
 } from "@/components/ui";
 import { formatPrice } from "@/components/product/formatPrice";
 import { useTranslation } from "@/i18n/useTranslation";
+import { COLORS } from "@/theme/brand";
 
 // Live reference of the design system (src/components/ui): every button and text style,
-// in the current language. Open /ar/design-system/ and /en/design-system/ to compare.
+// in the current language. Open /design-system/ and /ar/design-system/ to compare.
 // Kept out of search results. Static page.
 
 const VARIANTS: ButtonVariant[] = ["solid", "outline", "text", "link"];
@@ -32,6 +36,7 @@ const TYPE_SCALE: TypographyVariant[] = [
   "h2",
   "h3",
   "h4",
+  "accordion",
   "subtitle",
   "eyebrow",
   "label",
@@ -149,6 +154,24 @@ export default function DesignSystemPage() {
               ))}
             </Row>
           </Group>
+
+          <Group title={t("designSystem.options")}>
+            <OptionsDemo />
+          </Group>
+
+          <Group title={t("designSystem.accordion")}>
+            <Row name="Accordion items defaultOpen">
+              <Accordion
+                className="w-full max-w-md"
+                defaultOpen="a"
+                items={[
+                  { id: "a", title: t("product.details.description"), content: <Typography variant="bodySm" color="muted">{t("designSystem.sampleText")}</Typography> },
+                  { id: "b", title: t("product.details.fabric"), content: <Typography variant="bodySm" color="muted">{t("designSystem.sampleText")}</Typography> },
+                  { id: "c", title: t("product.details.delivery"), content: <Typography variant="bodySm" color="muted">{t("designSystem.sampleText")}</Typography> },
+                ]}
+              />
+            </Row>
+          </Group>
         </section>
 
         {/* Form fields */}
@@ -245,6 +268,49 @@ export default function DesignSystemPage() {
   );
 }
 
+/** Color swatches and size boxes (the product page's color and size pickers). */
+function OptionsDemo() {
+  const [color, setColor] = useState("burgundy");
+  const [size, setSize] = useState("M");
+  const swatches = [
+    { slug: "burgundy", hex: COLORS.burgundy, soldOut: false },
+    { slug: "champagne", hex: COLORS.champagne, soldOut: false },
+    { slug: "ivory", hex: COLORS.ivory, soldOut: true },
+  ];
+  const sizes = [
+    { code: "XS", soldOut: true, low: false },
+    { code: "S", soldOut: false, low: false },
+    { code: "M", soldOut: false, low: false },
+    { code: "L", soldOut: false, low: true },
+    { code: "XL", soldOut: false, low: false },
+  ];
+  return (
+    <>
+      <Row name="ColorSwatch hex label selected soldOut">
+        {swatches.map((s) => (
+          <ColorSwatch
+            key={s.slug}
+            hex={s.hex}
+            label={s.slug}
+            selected={color === s.slug}
+            soldOut={s.soldOut}
+            onClick={() => setColor(s.slug)}
+          />
+        ))}
+      </Row>
+      <Row name="SizeOption selected soldOut low">
+        <div className="grid w-full max-w-sm grid-cols-5 gap-2">
+          {sizes.map((s) => (
+            <SizeOption key={s.code} selected={size === s.code} soldOut={s.soldOut} low={s.low} onClick={() => setSize(s.code)}>
+              {s.code}
+            </SizeOption>
+          ))}
+        </div>
+      </Row>
+    </>
+  );
+}
+
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-4">
@@ -310,4 +376,4 @@ function ArrowIcon() {
   );
 }
 
-export { getStaticPaths, getStaticProps } from "@/i18n/static";
+export { getStaticProps } from "@/i18n/static";

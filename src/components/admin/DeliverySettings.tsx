@@ -8,6 +8,7 @@ import TextField from "@mui/material/TextField";
 import { Button, Typography } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
 import { getDeliverySettings, saveDeliverySettings, type DeliverySettingsForm } from "@/lib/admin/api";
+import RichTextEditor from "./RichTextEditor";
 import { useAdminError } from "./useAdminError";
 
 type DayKey = "cairo_days_min" | "cairo_days_max" | "other_days_min" | "other_days_max" | "exchange_days";
@@ -95,21 +96,17 @@ export default function DeliverySettings() {
 
       <section className="flex flex-col gap-4 rounded-brand bg-white/60 p-4 shadow-sm md:p-6">
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField
+          <RichTextEditor
             label={t("admin.delivery.textAr")}
             value={form.delivery_ar}
-            onChange={(e) => set({ delivery_ar: e.target.value })}
-            multiline
-            minRows={3}
-            slotProps={{ htmlInput: { dir: "rtl" } }}
+            onChange={(html) => set({ delivery_ar: html })}
+            dir="rtl"
           />
-          <TextField
+          <RichTextEditor
             label={t("admin.delivery.textEn")}
             value={form.delivery_en}
-            onChange={(e) => set({ delivery_en: e.target.value })}
-            multiline
-            minRows={3}
-            slotProps={{ htmlInput: { dir: "ltr" } }}
+            onChange={(html) => set({ delivery_en: html })}
+            dir="ltr"
           />
         </div>
 

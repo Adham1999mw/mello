@@ -26,8 +26,8 @@ export default function Document(props: Props) {
 }
 
 Document.getInitialProps = async (ctx: DocumentContext) => {
-  // The `[locale]` route segment; pages outside it (like `/`) are English.
-  const locale = toLocale(typeof ctx.query.locale === "string" ? ctx.query.locale : undefined);
+  // From Next's i18n routing: /ar/... = Arabic, no prefix = English.
+  const locale = toLocale(ctx.locale);
   const dir = getDirection(locale);
   const initialProps = await documentGetInitialProps(ctx, {
     // Must match the client cache chosen in _app.tsx for this locale

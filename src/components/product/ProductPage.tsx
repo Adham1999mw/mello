@@ -1,36 +1,63 @@
-import { useState } from "react";
+import { useRouter } from "next/router";
 import Seo from "@/components/seo/Seo";
+import { useAddToBag } from "@/components/bag/useAddToBag";
 import { useTranslation } from "@/i18n/useTranslation";
-import { defaultColor, galleryImages, localized } from "@/lib/catalog/products";
-import type { ProductDetail, ReviewStats } from "@/lib/catalog/types";
+import { localized } from "@/lib/catalog/products";
+import type { ProductDetail, ReviewPage, ReviewStats, StoreSettings } from "@/lib/catalog/types";
+import { richTextToPlain } from "@/lib/richText";
+import { productJsonLd } from "@/lib/seo/jsonLd";
+import { DiscountBadge } from "@/components/ui";
+import ReviewsSection from "@/components/reviews/ReviewsSection";
+import Breadcrumbs from "./Breadcrumbs";
+import ProductDetails from "./ProductDetails";
 import ProductGallery from "./ProductGallery";
-import ProductHead, { type PriceInfo } from "./ProductHead";
+import ProductHead from "./ProductHead";
+import ProductOptions from "./ProductOptions";
+import PurchaseRow from "./PurchaseRow";
+import ServiceStrip from "./ServiceStrip";
+import { useProductPicker } from "./useProductPicker";
 
 /**
- * Product page (/ar/product/layla-maxi-dress/, optional ?color=black). The product comes
- * from the server (getServerSideProps in pages/[locale]/product/[slug].tsx).
+ * Product page (/product/layla-maxi-dress/ or /ar/product/layla-maxi-dress/, optional ?color=black). The product comes
+ * from the server (getServerSideProps in pages/product/[slug].tsx).
  *
- * Built step by step. Now: photos (ProductGallery) and the buy box head (ProductHead).
- * Next: color and size, add to bag, details tabs, reviews.
+ * Built step by step. Now: photos, the buy box head, color and size, quantity + Add to bag
+ * (UI only: the bag isn't saved yet), the service strip, the details rows, reviews.
  */
 export default function ProductPage({
   product,
   stats,
+  reviews,
+  settings,
   wantedColor,
 }: {
   product: ProductDetail;
   stats: ReviewStats;
+  reviews: ReviewPage;
+  settings: StoreSettings | null;
   wantedColor: string | null;
 }) {
-  const { locale } = useTranslation();
-  // The color picker (next step) will change this.
-  const [color] = useState(() => defaultColor(product, wantedColor));
+  const { t, locale } = useTranslation();
+  const router = useRouter();
+  // The link opens on the picked color (shared links, back button). Shallow: no new server request.
+  const { color, size, qty, setQty, variant, stock, price, images, pickColor, pickSize } = useProductPicker(
+    product,
+    wantedColor,
+    (slug) => {
+      const path = router.asPath.split(/[?#]/)[0]; // keeps the trailing slash
+      router.replace(`${path}?color=${encodeURIComponent(slug)}`, undefined, { shallow: true, scroll: false });
+    },
+  );
 
   const name = localized(product, "name", locale);
-  const images = galleryImages(product, color);
-  const price = priceFor(product, color);
   const category = product.category ? localized(product.category, "name", locale) : null;
-  const description = localized(product, "description", locale);
+  // Meta description: the editor's HTML as plain text.
+  const description = richTextToPlain(localized(product, "description", locale)).slice(0, 300);
+
+  const addToBag = useAddToBag();
+  function handleAdd() {
+    if (variant) addToBag({ variant, qty });
+  }
 
   return (
     <>
@@ -39,30 +66,37 @@ export default function ProductPage({
         description={description || undefined}
         type="product"
         image={images[0] ? { url: images[0].url, alt: name } : undefined}
+        path={`/product/${product.slug}`}
+        jsonLd={productJsonLd({ locale, product, stats, reviews: reviews.items, settings, description, homeName: t("nav.home") })}
       />
 
-      <div className="md:mx-auto md:grid md:max-w-[1184px] md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-[72px] md:px-8 md:pt-6 md:pb-24 xl:px-0">
-        <ProductGallery images={images} name={name} priority />
+      <Breadcrumbs category={category} name={name} className="mx-auto max-w-[1184px] px-8 pt-[22px] pb-[18px] xl:px-0" />
 
-        <div className="px-4 pt-3.5 pb-7 md:sticky md:top-28 md:px-0 md:pt-1.5">
+      <div className="md:mx-auto md:grid md:max-w-[1184px] md:grid-cols-[minmax(0,1fr)_400px] md:items-start md:gap-[72px] md:px-8 md:pb-24 xl:px-0">
+        {/* `key`: another color's photos start from the first one. */}
+        <ProductGallery key={color ?? "all"} images={images} name={name} priority>
+          {price.discount >= 1 && <DiscountBadge percent={price.discount} className="absolute start-4 top-4 z-10" />}
+        </ProductGallery>
+
+        <div className="flex flex-col gap-4 px-4 pt-3 pb-5 md:sticky md:top-28 md:gap-[26px] md:px-0 md:pt-1.5 md:pb-7">
           <ProductHead name={name} category={category} price={price} stats={stats} />
+          <hr className="border-ink/10" />
+          <ProductOptions product={product} color={color} size={size} onColor={pickColor} onSize={pickSize} />
+          {/* From md: in the buy box. On phones it sits in the bar at the bottom (below). */}
+          <PurchaseRow qty={qty} max={stock} onQty={setQty} onAdd={handleAdd} className="hidden md:flex" />
+          {settings && <ServiceStrip settings={settings} />}
+          <ProductDetails product={product} settings={settings} />
         </div>
+      </div>
+
+      <ReviewsSection productId={product.id} slug={product.slug} productName={name} stats={stats} first={reviews} />
+
+      {/* Phones: Add to bag stays at the bottom of the screen, in thumb reach (the tab bar is
+          hidden on this page, see BottomNav). The spacer keeps the footer from going under it. */}
+      <div aria-hidden="true" className="h-32 md:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-burgundy/10 bg-ivory/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-10px_26px_rgb(62_6_20/0.10)] backdrop-blur-md md:hidden">
+        <PurchaseRow qty={qty} max={stock} onQty={setQty} onAdd={handleAdd} />
       </div>
     </>
   );
-}
-
-/**
- * Price of the picked color: lowest and highest size price, the old price and the sale percent.
- * No sale badge when that color is sold out (same rule as the product cards).
- */
-export function priceFor(product: ProductDetail, color: string | null): PriceInfo {
-  const variants = product.variants.filter((v) => v.color.slug === color);
-  const prices = (variants.length ? variants : product.variants).map((v) => v.price);
-  const min = prices.length ? Math.min(...prices) : product.min_price;
-  const max = prices.length ? Math.max(...prices) : product.max_price;
-  const old = Math.max(0, ...variants.map((v) => v.compare_at_price ?? 0)) || null;
-  const inStock = variants.some((v) => v.stock > 0);
-  const discount = inStock && old && old > min ? Math.round(((old - min) / old) * 100) : 0;
-  return { min, max, old, discount };
 }

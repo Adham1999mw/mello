@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
-import type { CareIcon, ReviewSort, ReviewStatus } from "@/lib/supabase/database.types";
+import type { ReviewSort, ReviewStatus } from "@/lib/supabase/database.types";
 
-export type { CareIcon, ReviewSort, ReviewStatus };
+export type { ReviewSort, ReviewStatus };
 
 /** A color as shown in filters and swatches. */
 export type CatalogColor = {
@@ -190,7 +190,6 @@ export type ProductSpecs = {
   origin_en: string | null;
   care_ar: string | null;
   care_en: string | null;
-  care_icons: CareIcon[];
   /** "The model is 170 cm and wears S" */
   model_height_cm: number | null;
   model_size_code: string | null;

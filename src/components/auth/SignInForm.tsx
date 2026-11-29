@@ -10,7 +10,7 @@ import { authErrorReason, signIn, signInWithGoogle } from "@/lib/auth";
 import { signInSchema, type SignInValues } from "@/lib/auth/schemas";
 import AuthHeader from "./AuthHeader";
 import { AuthLink, ErrorBanner, GoogleButton, OrDivider, SubmitButton } from "./AuthParts";
-import { AFTER_AUTH_PATH } from "./useAuthPage";
+import { useAfterAuthPath } from "./useAuthPage";
 
 // The "Sign in" tab of the sign-in page (AuthPage). Spec: docs/auth-flow-spec.md → 7.1.
 // After signing in she goes to the home page.
@@ -20,6 +20,7 @@ export const SIGN_IN_TITLE_ID = "auth-title-sign-in";
 export default function SignInForm() {
   const router = useRouter();
   const { t, locale } = useTranslation();
+  const afterAuth = useAfterAuthPath();
   const [googleLoading, setGoogleLoading] = useState(false);
   // Wrong email or password: one banner explains it, both fields get the error look.
   const [wrongCredentials, setWrongCredentials] = useState(false);
@@ -46,7 +47,7 @@ export default function SignInForm() {
         title: firstName ? t("auth.toast.signedIn.title", { name: firstName }) : t("auth.toast.signedIn.titleNoName"),
         message: t("auth.toast.signedIn.message"),
       });
-      router.push(localePath(locale, AFTER_AUTH_PATH));
+      router.push(localePath(locale, afterAuth));
     } catch (error) {
       const reason = authErrorReason(error);
       if (reason === "invalidCredentials") {
@@ -64,7 +65,7 @@ export default function SignInForm() {
     setGoogleLoading(true);
     setPendingToast("google"); // shown by AuthListener when Google sends her back
     try {
-      await signInWithGoogle(locale);
+      await signInWithGoogle(locale, afterAuth);
     } catch {
       setGoogleLoading(false);
       setError("root", { message: t("auth.errors.generic") });

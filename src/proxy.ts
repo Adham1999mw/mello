@@ -6,9 +6,14 @@ import { SIGNED_IN_HOME, isResetLink } from "@/lib/auth/guestOnly";
 //
 // What it does: a signed-in customer who opens a sign-in page (sign in / create account,
 // forgot password, reset password) is redirected to the home page. Rules: src/lib/auth/guestOnly.ts.
+//
+// Languages come from Next's i18n routing: `request.nextUrl.pathname` has no language in it
+// ("/sign-in/" for /ar/sign-in/ too) and `nextUrl.locale` holds it, so a redirect built from
+// `nextUrl` stays in the same language.
 
 export async function proxy(request: NextRequest) {
-  const [, locale, page] = request.nextUrl.pathname.split("/");
+  const [, page] = request.nextUrl.pathname.split("/");
+
   if (isResetLink(page, request.nextUrl.searchParams)) return NextResponse.next();
 
   let response = NextResponse.next({ request });
@@ -29,15 +34,15 @@ export async function proxy(request: NextRequest) {
   if (!data?.claims) return response;
 
   const home = request.nextUrl.clone();
-  home.pathname = `/${locale}${SIGNED_IN_HOME}`;
+  home.pathname = SIGNED_IN_HOME;
   home.search = "";
   const redirect = NextResponse.redirect(home);
   response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   return redirect;
 }
 
-// Only the sign-in pages, in both languages (keep in step with GUEST_ONLY_PAGES; Next needs
-// literal values here).
+// Next needs literal values here. With i18n routing the matcher also matches the /ar/ versions.
 export const config = {
-  matcher: ["/:locale(ar|en)/:page(sign-in|forgot-password|reset-password)/:rest*"],
+  // The sign-in pages (keep in step with GUEST_ONLY_PAGES).
+  matcher: ["/:page(sign-in|forgot-password|reset-password)/:rest*"],
 };
