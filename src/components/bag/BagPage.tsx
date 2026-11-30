@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import Seo from "@/components/seo/Seo";
@@ -14,14 +13,13 @@ import { useGetStoreSettingsQuery } from "@/store/services/products";
 
 /**
  * The bag (/bag/, /ar/bag/). Phone first:
- *   - one column: the title, the free delivery meter, the pieces, then the order summary and
+ *   - one column: the title, the pieces, then the order summary and
  *     the store's promises (same strip as the product page);
  *   - Checkout stays in thumb reach in a bar at the bottom of the screen, with the total
  *     (the tab bar is hidden here while the bag has pieces, like on the product page).
  * From md: the pieces on one side, the summary on the other, sticky while you scroll.
  *
- * Remove takes the piece out at once and leaves a slim "removed · Undo" row in its place, so a
- * slip of the thumb costs one tap, without a "Are you sure?" dialog in the way every time.
+ * Remove takes the piece out at once.
  *
  * The bag is read from the browser (bagSlice + BagSync), so the page is static and opens
  * instantly; until the saved bag is read it shows a skeleton, never a false "empty".
@@ -30,38 +28,16 @@ export default function BagPage() {
   const { t, locale } = useTranslation();
   const dispatch = useAppDispatch();
   const { ready, lines, count, subtotal, savings } = useBag();
-  // Delivery promises and the free delivery threshold. Optional: the page works without them.
+  // Delivery promises for the strip under the summary. Optional: the page works without them.
   const { data: settings } = useGetStoreSettingsQuery();
-  // Pieces removed on this visit, so each can be put back (Undo) where it was.
-  const [removed, setRemoved] = useState<{ line: BagLine; index: number }[]>([]);
-
   function remove(line: BagLine) {
-    const index = lines.findIndex((l) => l.variantId === line.variantId);
     dispatch(bagActions.removed(line.variantId));
-    setRemoved((list) => [...list.filter((r) => r.line.variantId !== line.variantId), { line, index }]);
-  }
-  function undo(variantId: number) {
-    const item = removed.find((r) => r.line.variantId === variantId);
-    if (!item) return;
-    dispatch(bagActions.restored(item));
-    setRemoved((list) => list.filter((r) => r.line.variantId !== variantId));
   }
   function checkout() {
     // TODO(checkout): go to the checkout page once it exists.
     toast.info({ title: t("bag.toast.checkoutSoon"), message: t("bag.toast.checkoutSoonDetail") });
   }
 
-  // The pieces in order, with each removed piece's Undo row where it used to be.
-  const rows: ({ kind: "line"; line: BagLine } | { kind: "removed"; line: BagLine })[] = lines.map((line) => ({
-    kind: "line",
-    line,
-  }));
-  for (const r of [...removed].sort((a, b) => a.index - b.index)) {
-    rows.splice(Math.min(r.index, rows.length), 0, { kind: "removed", line: r.line });
-  }
-
-  const freeAt = settings?.free_shipping_threshold ?? null;
-  const freeDelivery = freeAt != null && subtotal >= freeAt;
   const shopHref = `${localePath(locale)}#new-arrivals`;
   const hasLines = ready && lines.length > 0;
 
@@ -94,17 +70,11 @@ export default function BagPage() {
               <h2 id="bag-items" className="sr-only">
                 {t("bag.title")}
               </h2>
-              {hasLines && freeAt != null && <FreeDeliveryMeter subtotal={subtotal} threshold={freeAt} />}
-
-              {rows.length > 0 && (
+              {lines.length > 0 && (
                 <ul className="border-b border-ink/10">
-                  {rows.map((row) =>
-                    row.kind === "line" ? (
-                      <BagItem key={row.line.variantId} line={row.line} onRemove={() => remove(row.line)} />
-                    ) : (
-                      <RemovedRow key={`removed-${row.line.variantId}`} line={row.line} onUndo={() => undo(row.line.variantId)} />
-                    ),
-                  )}
+                  {lines.map((line) => (
+                    <BagItem key={line.variantId} line={line} onRemove={() => remove(line)} />
+                  ))}
                 </ul>
               )}
 
@@ -116,7 +86,6 @@ export default function BagPage() {
                 <Summary
                   subtotal={subtotal}
                   savings={savings}
-                  freeDelivery={freeDelivery}
                   onCheckout={checkout}
                   shopHref={shopHref}
                 />
@@ -254,65 +223,14 @@ function BagItem({ line, onRemove }: { line: BagLine; onRemove: () => void }) {
   );
 }
 
-/** Where a removed piece was: one quiet line with Undo. */
-function RemovedRow({ line, onUndo }: { line: BagLine; onUndo: () => void }) {
-  const { t, locale } = useTranslation();
-  return (
-    <li className="flex items-center justify-between gap-3 border-t border-ink/10 py-2" aria-live="polite">
-      <Typography variant="bodySm" color="muted" className="min-w-0 truncate">
-        {t("bag.line.removed", { name: localized(line, "name", locale) })}
-      </Typography>
-      <Button variant="link" tone="burgundy" onClick={onUndo}>
-        {t("bag.line.undo")}
-      </Button>
-    </li>
-  );
-}
-
-/**
- * "You're EGP 450 away from free delivery" with a thin bar that fills up, on the leather
- * surface of the brand label. Turns into "Your order ships free" once she's there.
- */
-function FreeDeliveryMeter({ subtotal, threshold }: { subtotal: number; threshold: number }) {
-  const { t, locale } = useTranslation();
-  const reached = subtotal >= threshold;
-  const percent = threshold > 0 ? Math.min(100, Math.round((subtotal / threshold) * 100)) : 100;
-
-  return (
-    <div className="mb-2 grid gap-2.5 rounded-field bg-leather/60 px-4 py-3.5 md:px-5">
-      <Typography variant="bodySm" color="ink" className="flex items-center gap-2" aria-live="polite">
-        <span className="text-wine">
-          <TruckIcon />
-        </span>
-        {reached ? t("bag.free.reached") : t("bag.free.away", { amount: formatPrice(threshold - subtotal, locale) })}
-      </Typography>
-      <div
-        role="progressbar"
-        aria-label={t("bag.free.label")}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="h-1 overflow-hidden rounded-full bg-ink/10"
-      >
-        <div
-          className="h-full rounded-full bg-burgundy transition-[width] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function Summary({
   subtotal,
   savings,
-  freeDelivery,
   onCheckout,
   shopHref,
 }: {
   subtotal: number;
   savings: number;
-  freeDelivery: boolean;
   onCheckout: () => void;
   shopHref: string;
 }) {
@@ -333,7 +251,7 @@ function Summary({
           </Row>
         )}
         <Row label={t("bag.summary.delivery")}>
-          {freeDelivery ? t("bag.summary.deliveryFree") : t("bag.summary.deliveryLater")}
+          {t("bag.summary.deliveryLater")}
         </Row>
       </dl>
 
@@ -450,16 +368,6 @@ function TrashIcon() {
   return (
     <svg {...iconProps} width={16} height={16}>
       <path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 13h9l1-13" />
-    </svg>
-  );
-}
-
-function TruckIcon() {
-  return (
-    <svg {...iconProps} width={20} height={20} className="rtl:-scale-x-100">
-      <path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7" />
-      <circle cx="6.5" cy="17.5" r="1.6" />
-      <circle cx="17" cy="17.5" r="1.6" />
     </svg>
   );
 }

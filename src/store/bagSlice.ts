@@ -62,12 +62,6 @@ const bagSlice = createSlice({
     removed(state, action: PayloadAction<number>) {
       state.lines = state.lines.filter((l) => l.variantId !== action.payload);
     },
-    /** Undo a remove: puts the line back where it was. */
-    restored(state, action: PayloadAction<{ line: BagLine; index: number }>) {
-      const { line, index } = action.payload;
-      if (state.lines.some((l) => l.variantId === line.variantId)) return;
-      state.lines.splice(Math.min(index, state.lines.length), 0, line);
-    },
     cleared(state) {
       state.lines = [];
     },
