@@ -22,6 +22,7 @@ const en = {
     ourStory: "Our story",
     search: "Search",
     bag: "Bag",
+    bagCount: "Bag, {count} pieces",
     menu: "Menu",
   },
   home: {
@@ -392,6 +393,45 @@ const en = {
     page: {
       breadcrumb: "Breadcrumb",
       fromPrice: "From {price}",
+    },
+  },
+  bag: {
+    seoTitle: "Your bag",
+    eyebrow: "Shopping bag",
+    title: "Your bag",
+    count: "{count} pieces",
+    countOne: "1 piece",
+    loading: "Loading your bag",
+    line: {
+      each: "{price} each",
+      was: "Was {price}",
+      remove: "Remove",
+      removeLabel: "Remove {name} from your bag",
+      left: "Only {count} left in this size",
+      max: "That's all we have in this size",
+    },
+    summary: {
+      title: "Order summary",
+      subtotal: "Subtotal",
+      savings: "You save",
+      delivery: "Delivery",
+      deliveryLater: "At checkout",
+      total: "Total",
+      tax: "Tax included. Prices are checked again at checkout.",
+      checkout: "Checkout",
+      keepShopping: "Continue shopping",
+    },
+    empty: {
+      title: "Your bag is empty",
+      text: "The pieces you add wait for you here. Find something made to fit you.",
+      shop: "Shop new arrivals",
+      browse: "Browse the collection",
+    },
+    toast: {
+      allInBag: "Already in your bag",
+      allInBagDetail: "You have all {count} we have in this size.",
+      checkoutSoon: "Checkout opens soon",
+      checkoutSoonDetail: "Your bag is saved on this device until then.",
     },
   },
   quickView: {

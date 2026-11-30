@@ -4,6 +4,8 @@ import { useRouter } from "next/router";
 import { Typography } from "@/components/ui";
 import { isHomePage, localePath, stripLocale } from "@/i18n/static";
 import { useTranslation, type MessageKey } from "@/i18n/useTranslation";
+import { useBag } from "@/store/hooks";
+import { BagCount } from "./HeaderBag";
 import { useHideOnScroll } from "./useHideOnScroll";
 
 // Phone-only tab bar fixed to the bottom of the screen (same pattern as the Luma website).
@@ -58,9 +60,13 @@ export default function BottomNav() {
   const { pathname, asPath } = useRouter();
   const { hidden } = useHideOnScroll();
   const inHeroTop = useInHeroTop(pathname);
+  const bag = useBag();
+  const bagCount = bag.ready ? bag.count : 0;
 
-  // The product page has its own bar at the bottom (quantity + Add to bag) in this place.
+  // The product page has its own bar at the bottom (quantity + Add to bag) in this place,
+  // and so does the bag page while it has pieces (total + Checkout).
   if (pathname === "/product/[slug]") return null;
+  if (pathname === "/bag" && bagCount > 0) return null;
 
   // Hidden while scrolling down (like the header), shown on scroll up,
   // but never in the first quarter of the hero.
@@ -89,9 +95,12 @@ export default function BottomNav() {
             className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-1.5 transition-colors
                         ${active ? "text-burgundy" : "text-ink/50 hover:text-ink/75"}`}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-              {tab.icon}
-            </svg>
+            <span className="relative">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                {tab.icon}
+              </svg>
+              {tab.href === "/bag" && bagCount > 0 && <BagCount count={bagCount} className="-top-1.5 -end-2.5" />}
+            </span>
             <Typography variant="note">
               {t(tab.label)}
             </Typography>

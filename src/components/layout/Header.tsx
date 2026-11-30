@@ -4,6 +4,7 @@ import { localePath } from "@/i18n/static";
 import { useTranslation, type MessageKey } from "@/i18n/useTranslation";
 import { useHideOnScroll } from "./useHideOnScroll";
 import HeaderAccount from "./HeaderAccount";
+import HeaderBag from "./HeaderBag";
 
 // Text links, shown on desktop only (md and up).
 const navLinks: { href: string; label: MessageKey }[] = [
@@ -68,10 +69,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <path d="M16 16l4.5 4.5" />
         </HeaderIcon> */}
         <HeaderAccount />
-        <HeaderIcon label={t("nav.bag")}>
-          <path d="M5.5 8.5h13l-1 12h-11z" />
-          <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
-        </HeaderIcon>
+        <HeaderBag onDark={overlay && atTop} />
         <HeaderIcon label={t("nav.menu")}>
           <path d="M4 7h16M4 12h16M4 17h16" />
         </HeaderIcon>
