@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import authReducer from "./authSlice";
+import bagReducer from "./bagSlice";
 import { api } from "./services/api";
 
 // A new store is created per request (server) / per app mount (client),
@@ -9,6 +10,7 @@ export const makeStore = () => {
   const store = configureStore({
     reducer: {
       auth: authReducer,
+      bag: bagReducer,
       [api.reducerPath]: api.reducer,
     },
     middleware: (getDefaultMiddleware) =>

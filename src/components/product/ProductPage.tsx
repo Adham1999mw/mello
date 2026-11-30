@@ -22,7 +22,7 @@ import { useProductPicker } from "./useProductPicker";
  * from the server (getServerSideProps in pages/product/[slug].tsx).
  *
  * Built step by step. Now: photos, the buy box head, color and size, quantity + Add to bag
- * (UI only: the bag isn't saved yet), the service strip, the details rows, reviews.
+ * (saved in the bag, see components/bag), the service strip, the details rows, reviews.
  */
 export default function ProductPage({
   product,
@@ -56,7 +56,7 @@ export default function ProductPage({
 
   const addToBag = useAddToBag();
   function handleAdd() {
-    if (variant) addToBag({ variant, qty });
+    if (variant) addToBag({ product, variant, image: images[0], qty });
   }
 
   return (
