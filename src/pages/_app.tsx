@@ -78,7 +78,10 @@ export default function MyApp({ Component, pageProps, emotionCache }: MyAppProps
       `}</style>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <StoreProvider>
+        {/* `key`: switching language builds the whole app again (store, layout, page, open
+            drawers and sheets), so nothing from the other language or direction is left over.
+            The session comes back from its cookie and the bag reloads from the server. */}
+        <StoreProvider key={locale}>
           <QuickViewProvider>
             <Layout>
               <Component {...pageProps} />
