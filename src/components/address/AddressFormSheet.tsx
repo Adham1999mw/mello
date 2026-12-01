@@ -29,15 +29,22 @@ export default function AddressFormSheet({
   onClose,
   address,
   onSaved,
+  isOnly,
 }: {
   open: boolean;
   onClose: () => void;
   /** The address to edit; null/undefined adds a new one. */
   address?: Address | null;
   onSaved?: (address: Address) => void;
+  /**
+   * This is (or will be) her only address, so it is the default: the "Make this my default"
+   * box is hidden. The caller knows (the bag: no default address yet). Left out: worked out
+   * from her list if it's already loaded. The form itself never loads the list.
+   */
+  isOnly?: boolean;
 }) {
   const { t } = useTranslation();
-  const { saving } = useAddresses();
+  const { saving } = useAddresses({ load: false });
   const formId = "address-form";
 
   return (
@@ -58,7 +65,7 @@ export default function AddressFormSheet({
       }
     >
       {/* `key`: a fresh form for every address (and every time it opens). */}
-      {open && <AddressForm key={address?.id ?? "new"} id={formId} address={address ?? null} onDone={onClose} onSaved={onSaved} />}
+      {open && <AddressForm key={address?.id ?? "new"} id={formId} address={address ?? null} onDone={onClose} onSaved={onSaved} isOnly={isOnly} />}
     </Sheet>
   );
 }
@@ -68,20 +75,24 @@ function AddressForm({
   address,
   onDone,
   onSaved,
+  isOnly,
 }: {
   id: string;
   address: Address | null;
   onDone: () => void;
   onSaved?: (address: Address) => void;
+  isOnly?: boolean;
 }) {
   const { t, locale } = useTranslation();
   const { profile } = useCustomer();
-  const { addresses, save } = useAddresses();
+  const { addresses, known, save } = useAddresses({ load: false });
   const locations = useGetLocationsQuery();
   const schema = useMemo(() => addressSchema(t), [t]);
   const [saveError, setSaveError] = useState<string | null>(null);
   // Her only address is the default whatever the box says.
-  const onlyOne = addresses.length === 0 || (addresses.length === 1 && address?.id === addresses[0].id);
+  const onlyOne =
+    isOnly ??
+    (known && (addresses.length === 0 || (addresses.length === 1 && address?.id === addresses[0].id)));
 
   const {
     control,

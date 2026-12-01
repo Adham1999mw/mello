@@ -11,7 +11,7 @@ import SiteDrawer from "./SiteDrawer";
 
 // Text links, shown on desktop only (md and up).
 const navLinks: { href: string; label: MessageKey }[] = [
-  { href: "/shop?sort=new", label: "nav.newIn" },
+  { href: "/new", label: "nav.newIn" },
   { href: "/shop", label: "nav.shop" },
   { href: "/our-story", label: "nav.ourStory" },
 ];

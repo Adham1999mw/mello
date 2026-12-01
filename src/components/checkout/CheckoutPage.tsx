@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import AddressFormSheet from "@/components/address/AddressFormSheet";
+import AddressPickerSheet from "@/components/address/AddressPickerSheet";
 import AddressSummary from "@/components/address/AddressSummary";
 import EmptyBag from "@/components/bag/EmptyBag";
 import { SummaryAction } from "@/components/bag/OrderSummary";
@@ -14,10 +15,8 @@ import { Button, FieldMessage, TextArea, Typography, cn, toast } from "@/compone
 import { dateLocale } from "@/i18n/intl";
 import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
-import type { Address } from "@/lib/address/types";
 import type { Cart } from "@/lib/cart/types";
 import { formatDay } from "@/lib/checkout/order";
-import { useAddresses } from "@/store/services/addresses";
 import { useCart } from "@/store/services/cart";
 import { orderErrorCode, usePlaceOrderMutation } from "@/store/services/orders";
 
@@ -26,9 +25,10 @@ import { orderErrorCode, usePlaceOrderMutation } from "@/store/services/orders";
  * the step numbers and the Bag · Details · Done bar, and without the note under cash on delivery.
  * The site's own header stays.
  *
- *   Delivery address   her saved addresses as radio cards (the default is picked). Picking another
- *                      makes it her default, and the bag loads again from the server with its fee.
- *                      "Add a new address" opens the address sheet.
+ *   Delivery address   her default address (it comes with GET /api/cart/) and "Change address",
+ *                      which opens her list (loaded only then: pick another, edit, add). Picking
+ *                      another makes it her default and the bag loads again with its fee. No
+ *                      address yet: "Add a new address" opens the address form.
  *   Delivery           "Standard delivery to Gharbia", "Arrives Thu 3 – Sat 5 Dec", the fee
  *   Payment            Cash on delivery, the only way for now (already chosen)
  *   Notes              for the courier (optional)
@@ -44,34 +44,22 @@ export default function CheckoutPage() {
   const { t, locale } = useTranslation();
   const router = useRouter();
   const { cart, signedOut, isLoading, isFetching } = useCart();
-  const { addresses, makeDefault } = useAddresses();
   const [notes, setNotes] = useState("");
   const [sendOrder] = usePlaceOrderMutation();
   // true from Place order until the next page opens (the bag empties on the way: no flash of it).
   const [placing, setPlacing] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [switching, setSwitching] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  // "Change address": her list is loaded only then (AddressPickerSheet).
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const address = cart?.delivery.address ?? null;
   const arrival = cart?.delivery.arrives ?? null;
   const lines = cart?.lines.filter((line) => line.available) ?? [];
   const overStock = !!cart?.lines.some((line) => line.overStock);
-  const busy = isFetching || switching !== null;
+  const busy = isFetching;
   const canPlace =
     !!cart && cart.summary.pieces > 0 && !overStock && !!address && cart.summary.shipping != null && !busy && !placing;
-
-  async function pickAddress(id: number) {
-    if (id === address?.id || switching !== null) return;
-    setSwitching(id);
-    try {
-      await makeDefault(id);
-    } catch {
-      toast.info({ title: t("address.errors.save") });
-    } finally {
-      setSwitching(null);
-    }
-  }
 
   async function placeOrder() {
     if (!cart || !address || !canPlace) return;
@@ -132,28 +120,25 @@ export default function CheckoutPage() {
               <MiniSummary cart={cart} />
 
               <Panel title={t("checkout.address.title")} id="checkout-address">
-                <ul role="radiogroup" aria-labelledby="checkout-address" className="grid gap-3">
-                  {addresses.map((a) => (
-                    <li key={a.id}>
-                      <AddressOption
-                        address={a}
-                        checked={a.id === (switching ?? address?.id)}
-                        busy={switching === a.id}
-                        onPick={() => pickAddress(a.id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(true)}
-                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-field border border-dashed border-ink/30 px-4 text-start text-burgundy transition-colors hover:border-burgundy hover:bg-burgundy/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
-                >
-                  <PlusIcon />
-                  <Typography variant="subtitle" as="span" color="burgundy">
-                    {t("checkout.address.add")}
-                  </Typography>
-                </button>
+                {address ? (
+                  <div className="flex flex-col gap-3 rounded-field border border-ink/[0.12] p-4">
+                    <AddressSummary address={address} />
+                    <Button variant="outline" size="sm" shape="field" onClick={() => setPickerOpen(true)} className="self-start md:ms-[60px]">
+                      {t("checkout.address.change")}
+                    </Button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setFormOpen(true)}
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-field border border-dashed border-ink/30 px-4 text-start text-burgundy transition-colors hover:border-burgundy hover:bg-burgundy/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
+                  >
+                    <PlusIcon />
+                    <Typography variant="subtitle" as="span" color="burgundy">
+                      {t("checkout.address.add")}
+                    </Typography>
+                  </button>
+                )}
                 {address && address.shipping_fee == null && <FieldMessage tone="error">{t("address.errors.areaGone")}</FieldMessage>}
               </Panel>
 
@@ -245,11 +230,12 @@ export default function CheckoutPage() {
           <div aria-hidden="true" className="h-36 md:hidden" />
           <div className="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t border-burgundy/10 bg-ivory/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+              {/* Total on the start, Place order fills the rest on one line (360px and up). */}
               <div className={cn("flex flex-col gap-1.5 transition-opacity", busy && "opacity-50")}>
                 <Typography variant="note" color="muted">
                   {t("checkout.bar.total")}
                 </Typography>
-                <Typography variant="price" as="span" color="ink" className="font-medium">
+                <Typography variant="price" as="span" color="ink" className="whitespace-nowrap font-medium">
                   {formatPrice(cart.summary.total, locale)}
                 </Typography>
               </div>
@@ -260,7 +246,8 @@ export default function CheckoutPage() {
         </>
       )}
 
-      <AddressFormSheet open={formOpen} onClose={() => setFormOpen(false)} address={null} />
+      <AddressFormSheet open={formOpen} onClose={() => setFormOpen(false)} address={null} isOnly={!address} />
+      <AddressPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} />
     </>
   );
 }
@@ -302,36 +289,6 @@ function MiniSummary({ cart }: { cart: Cart }) {
         {formatPrice(cart.summary.total, locale)}
       </Typography>
     </div>
-  );
-}
-
-/** One saved address as a radio card. */
-function AddressOption({ address, checked, busy, onPick }: { address: Address; checked: boolean; busy: boolean; onPick: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      aria-busy={busy || undefined}
-      onClick={onPick}
-      className={cn(
-        "flex w-full cursor-pointer items-start gap-3 rounded-field border p-4 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy",
-        checked ? "border-burgundy ring-1 ring-burgundy" : "border-ink/[0.12] hover:border-ink/30",
-      )}
-    >
-      <span className="pt-2.5">
-        <Radio checked={checked} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <AddressSummary address={address} />
-        {busy && (
-          <Typography variant="caption" color="muted" className="ps-[60px]">
-            {t("checkout.address.changing")}
-          </Typography>
-        )}
-      </span>
-    </button>
   );
 }
 
@@ -470,7 +427,7 @@ function Row({ label, value, wine = false, onClick }: { label: string; value: st
 function PlaceOrderButton({ disabled, placing, onClick }: { disabled: boolean; placing: boolean; onClick: () => void }) {
   const { t } = useTranslation();
   return (
-    <Button shape="field" fullWidth disabled={disabled} loading={placing} onClick={onClick} startIcon={<LockIcon />}>
+    <Button shape="field" fullWidth disabled={disabled} loading={placing} onClick={onClick} startIcon={<LockIcon />} className="whitespace-nowrap">
       {placing ? t("checkout.placing") : t("checkout.place")}
     </Button>
   );

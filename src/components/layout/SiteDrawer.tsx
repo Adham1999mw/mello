@@ -31,7 +31,7 @@ import Monogram from "./Monogram";
 // MUI gives the focus trap, Esc, tap-outside-to-close and the scroll lock. Every link closes it.
 
 const LINKS: { href: string; label: MessageKey; signedInOnly?: boolean }[] = [
-  { href: "/shop?sort=new", label: "nav.newIn" },
+  { href: "/new", label: "nav.newIn" },
   { href: "/shop", label: "nav.shop" },
   { href: "/our-story", label: "nav.ourStory" },
   { href: "/account", label: "drawer.myAccount", signedInOnly: true },

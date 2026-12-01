@@ -159,3 +159,36 @@ export function productJsonLd({ locale, product, stats, reviews, settings, descr
 
   return [group, breadcrumb];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Listing pages (/new/, /shop/)
+
+/**
+ * schema.org CollectionPage + breadcrumb for a product list page. The products themselves load
+ * in the browser, so they are not listed here (Google finds them through the links and sitemap).
+ */
+export function listingJsonLd(input: { locale: Locale; path: string; name: string; description: string; homeName: string }) {
+  const { locale, path, name, description, homeName } = input;
+  const pageUrl = absoluteUrl(localePath(locale, path));
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "@id": `${pageUrl}#collection`,
+      name,
+      description,
+      url: pageUrl,
+      inLanguage: locale,
+      isPartOf: { "@type": "WebSite", name: BRAND.name, url: absoluteUrl(localePath(locale, "/")) },
+      publisher: { "@id": `${absoluteUrl("/")}#organization` },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: homeName, item: absoluteUrl(localePath(locale, "/")) },
+        { "@type": "ListItem", position: 2, name, item: pageUrl },
+      ],
+    },
+  ];
+}

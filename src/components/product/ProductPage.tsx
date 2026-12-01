@@ -6,6 +6,8 @@ import { localized } from "@/lib/catalog/products";
 import type { ProductDetail, ReviewPage, ReviewStats, StoreSettings } from "@/lib/catalog/types";
 import { richTextToPlain } from "@/lib/richText";
 import { productJsonLd } from "@/lib/seo/jsonLd";
+import { metaDescription } from "@/lib/seo/site";
+import { formatPrice } from "./formatPrice";
 import { DiscountBadge } from "@/components/ui";
 import ReviewsSection from "@/components/reviews/ReviewsSection";
 import Breadcrumbs from "./Breadcrumbs";
@@ -55,8 +57,24 @@ export default function ProductPage({
 
   const name = localized(product, "name", locale);
   const category = product.category ? localized(product.category, "name", locale) : null;
-  // Meta description: the editor's HTML as plain text.
+  // Meta description: the editor's HTML as plain text (full text for the structured data, cut
+  // to ~160 characters for the tags). Without one, a short line from the name, category and price.
   const description = richTextToPlain(localized(product, "description", locale)).slice(0, 300);
+  const seoPrice = variant?.price ?? price.min;
+  const seoInStock = variant ? variant.stock > 0 : product.in_stock;
+  const seoDescription = metaDescription(
+    description ||
+      t("seo.productFallback", {
+        name,
+        category: category ? t("seo.productCategory", { category }) : "",
+        price: formatPrice(price.min, locale),
+      }),
+  );
+  // Share photos: the picked color's, up to 4 (the first is the preview most apps show).
+  const shareImages = images.slice(0, 4).map((img, i) => ({
+    url: img.url,
+    alt: localized(img, "alt", locale) || (i === 0 ? name : `${name} (${i + 1})`),
+  }));
 
   const addToBag = useAddToBag();
   function handleAdd() {
@@ -67,9 +85,21 @@ export default function ProductPage({
     <>
       <Seo
         title={name}
-        description={description || undefined}
+        description={seoDescription}
         type="product"
-        image={images[0] ? { url: images[0].url, alt: name } : undefined}
+        image={shareImages[0]}
+        moreImages={shareImages.slice(1)}
+        product={{
+          price: seoPrice,
+          compareAtPrice: variant?.compare_at_price ?? price.old,
+          inStock: seoInStock,
+          itemId: product.slug,
+          category,
+          priceLabel: formatPrice(seoPrice, locale),
+          availabilityLabel: t(seoInStock ? "seo.inStock" : "seo.soldOut"),
+          priceHeading: t("seo.price"),
+          availabilityHeading: t("seo.availability"),
+        }}
         path={`/product/${product.slug}`}
         jsonLd={productJsonLd({ locale, product, stats, reviews: reviews.items, settings, description, homeName: t("nav.home") })}
       />

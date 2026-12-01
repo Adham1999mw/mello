@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, FieldMessage, Typography } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
-import { useAddresses } from "@/store/services/addresses";
+import type { Address } from "@/lib/address/types";
 import AddressFormSheet, { PinIcon } from "./AddressFormSheet";
 import AddressPickerSheet from "./AddressPickerSheet";
 import AddressSummary from "./AddressSummary";
@@ -11,15 +11,14 @@ import AddressSummary from "./AddressSummary";
  *   No address yet: a dashed "Add a delivery address · Needed before checkout" card; tapping it
  *                   opens the address form.
  *   Saved:          her default address with Change (all her addresses: pick another, edit, add).
- * Saved in her account (/api/addresses/). If we no longer deliver to its area, it says so.
+ * The default address comes with the bag (GET /api/cart/ → delivery.address); her list
+ * (GET /api/addresses/) is loaded only when she taps Change. If we no longer deliver to its
+ * area, it says so.
  */
-export default function DeliverToCard() {
+export default function DeliverToCard({ address: defaultAddress }: { address: Address | null }) {
   const { t } = useTranslation();
-  const { defaultAddress, ready } = useAddresses();
   const [open, setOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-
-  if (!ready) return <div aria-hidden="true" className="h-[88px] animate-pulse rounded-field bg-ink/[0.04]" />;
 
   return (
     <>
@@ -56,7 +55,7 @@ export default function DeliverToCard() {
         </button>
       )}
       {/* No address yet: straight to the form. */}
-      <AddressFormSheet open={open} onClose={() => setOpen(false)} address={null} />
+      <AddressFormSheet open={open} onClose={() => setOpen(false)} address={null} isOnly={!defaultAddress} />
       <AddressPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} />
     </>
   );

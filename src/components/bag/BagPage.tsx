@@ -109,7 +109,7 @@ export default function BagPage() {
             </ul>
 
             <div className="flex flex-col gap-4 md:sticky md:top-28 md:pt-8">
-              <DeliverToCard />
+              <DeliverToCard address={deliveryAddress} />
               <PromoCode promo={cart.promo} disabled={updating} />
               <OrderSummary
                 summary={cart.summary}
@@ -131,7 +131,7 @@ export default function BagPage() {
           <CheckoutBar total={cart.summary.total} disabled={checkoutDisabled} />
         </>
       )}
-      <AddressFormSheet open={addressOpen} onClose={() => setAddressOpen(false)} address={null} />
+      <AddressFormSheet open={addressOpen} onClose={() => setAddressOpen(false)} address={null} isOnly={!deliveryAddress} />
     </>
   );
 }

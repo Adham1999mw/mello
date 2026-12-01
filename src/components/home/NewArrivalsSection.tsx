@@ -28,7 +28,7 @@ export default function NewArrivalsSection() {
             {t("home.products.title")}
           </Typography>
         </div>
-        <Button href={localePath(locale, "/products")} variant="link" tone="ink">
+        <Button href={localePath(locale, "/new")} variant="link" tone="ink">
           {t("home.products.viewAll")}
         </Button>
       </div>

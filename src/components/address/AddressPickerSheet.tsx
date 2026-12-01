@@ -17,7 +17,8 @@ import AddressSummary from "./AddressSummary";
  */
 export default function AddressPickerSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const { addresses, defaultAddress, makeDefault } = useAddresses();
+  // Her list is loaded only while this sheet is open ("Change address").
+  const { addresses, defaultAddress, makeDefault, ready } = useAddresses({ load: open });
   // null = the default one.
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,6 +64,12 @@ export default function AddressPickerSheet({ open, onClose }: { open: boolean; o
         }
       >
         <div className="grid gap-3">
+          {!ready && (
+            <div aria-hidden="true" className="grid gap-3">
+              <div className="h-28 animate-pulse rounded-field bg-ink/[0.05]" />
+              <div className="h-28 animate-pulse rounded-field bg-ink/[0.05]" />
+            </div>
+          )}
           <ul role="radiogroup" aria-labelledby="address-picker-title" className="grid gap-3">
             {addresses.map((address) => {
               const checked = address.id === pickedId;
@@ -111,6 +118,7 @@ export default function AddressPickerSheet({ open, onClose }: { open: boolean; o
         open={formOpen}
         onClose={() => setFormOpen(false)}
         address={editing}
+        isOnly={addresses.length === 0 || (addresses.length === 1 && editing?.id === addresses[0].id)}
         onSaved={(saved) => {
           if (!editing) setPicked(saved.id);
         }}

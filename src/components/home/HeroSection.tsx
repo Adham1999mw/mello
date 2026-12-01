@@ -51,7 +51,7 @@ export default function HeroSection() {
               <Button href={localePath(locale, "/shop")} tone="champagne" size="lg">
                 {t("home.hero.shop")}
               </Button>
-              <Button href={localePath(locale, "/shop?sort=new")} variant="outline" tone="champagne" size="lg">
+              <Button href={localePath(locale, "/new")} variant="outline" tone="champagne" size="lg">
                 {t("home.hero.newArrivals")}
               </Button>
             </div>

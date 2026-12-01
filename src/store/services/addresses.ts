@@ -1,6 +1,6 @@
 import type { Address, AddressErrorCode, Locations, SaveAddressBody } from "@/lib/address/types";
 import type { RootState } from "../store";
-import { useCustomer } from "../hooks";
+import { useAppSelector, useCustomer } from "../hooks";
 import { api } from "./api";
 import { BAG } from "./cart";
 
@@ -93,20 +93,29 @@ export const {
 const NONE: Address[] = [];
 
 /** Her saved addresses (signed in only; empty for guests). */
-export function useAddresses() {
+/**
+ * `load: false`: don't ask for the list (GET /api/addresses/); use it only if it's already
+ * loaded. The bag and checkout show the default address from GET /api/cart/ and load the list
+ * only when she taps "Change address".
+ */
+export function useAddresses({ load = true }: { load?: boolean } = {}) {
   const { status, user } = useCustomer();
-  const query = useGetAddressesQuery(user?.id ?? "", { skip: !user });
+  const query = useGetAddressesQuery(user?.id ?? "", { skip: !user || !load });
+  // Without loading: whatever is already in the cache (or nothing).
+  const cached = useAppSelector((state) => (user ? addressesApi.endpoints.getAddresses.select(user.id)(state).data : undefined));
   // One shared save state, so the sheet's Save button sees the form inside it saving.
   const [saveAddress, saving] = useSaveAddressMutation({ fixedCacheKey: "save-address" });
   const [deleteAddress] = useDeleteAddressMutation();
   const [setDefault] = useSetDefaultAddressMutation();
-  const addresses = user ? (query.currentData ?? NONE) : NONE;
+  const addresses = user ? ((load ? query.currentData : cached) ?? NONE) : NONE;
 
   return {
     addresses,
     defaultAddress: addresses.find((a) => a.is_default) ?? null,
     /** The list is known (signed out counts as known: no addresses). */
-    ready: status === "signedOut" || (!!user && !query.isLoading),
+    ready: status === "signedOut" || (!!user && (load ? !query.isLoading : true)),
+    /** The list was loaded (in this visit). */
+    known: !!user && (load ? query.currentData !== undefined : cached !== undefined),
     isError: query.isError,
     saving: saving.isLoading,
     /** The saved address (names and fee filled in by the server). */
