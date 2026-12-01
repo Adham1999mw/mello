@@ -3,6 +3,7 @@ import type {
   AddToCartResult,
   Cart,
   CartErrorCode,
+  PromoErrorCode,
   RemoveFromCartResult,
   SetCartQtyResult,
 } from "@/lib/cart/types";
@@ -68,6 +69,16 @@ export const cartApi = api.injectEndpoints({
       invalidatesTags: [BAG],
     }),
 
+    // Her promo code: kept on the server; the bag loads again with its discount (worked out there).
+    applyPromo: build.mutation<{ code: string }, string>({
+      query: (code) => ({ url: "cart/promo/", method: "POST", body: { code } }),
+      invalidatesTags: (result) => (result ? [BAG] : []),
+    }),
+    removePromo: build.mutation<void, void>({
+      query: () => ({ url: "cart/promo/", method: "DELETE" }),
+      invalidatesTags: [BAG],
+    }),
+
     removeFromCart: build.mutation<RemoveFromCartResult, { sku: string }>({
       query: ({ sku }) => ({ url: `cart/items/?sku=${encodeURIComponent(sku)}`, method: "DELETE" }),
       onQueryStarted: (_arg, api) => storeCount(api),
@@ -101,7 +112,14 @@ export const {
   useAddToCartMutation,
   useSetCartQtyMutation,
   useRemoveFromCartMutation,
+  useApplyPromoMutation,
+  useRemovePromoMutation,
 } = cartApi;
+
+/** The error code of a promo request ("promo_expired", ...), or "server_error". */
+export function promoErrorCode(error: unknown): PromoErrorCode {
+  return ((error as { data?: { error?: PromoErrorCode } } | undefined)?.data?.error ?? "server_error") as PromoErrorCode;
+}
 
 /**
  * The signed-in customer's bag. `cart` is null while signed out (or still loading);

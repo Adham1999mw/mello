@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button, Typography, toast } from "@/components/ui";
 import ServiceStrip from "@/components/product/ServiceStrip";
 import { formatNumber } from "@/components/product/formatPrice";
@@ -11,11 +12,13 @@ import {
   useSetCartQtyMutation,
 } from "@/store/services/cart";
 import { useGetStoreSettingsQuery } from "@/store/services/products";
+import AddressFormSheet from "@/components/address/AddressFormSheet";
 import DeliverToCard from "@/components/address/DeliverToCard";
 import BagItem from "./BagItem";
 import CheckoutBar, { CheckoutBarSpacer } from "./CheckoutBar";
 import EmptyBag from "./EmptyBag";
 import OrderSummary from "./OrderSummary";
+import PromoCode from "./PromoCode";
 
 /**
  * /bag/ (and /ar/bag/): the signed-in customer's bag. Design: "Needle Bag Design" v2.
@@ -26,8 +29,9 @@ import OrderSummary from "./OrderSummary";
  * From md: pieces on one side, the summary (with Checkout) and the strip on the other, sticky.
  *
  * The bag is per person, so it loads in the browser (useCart); the page itself is static.
- * Checkout is off while a piece is over the stock left, nothing can be bought, or there is no
- * delivery address yet ("Deliver to" card above the summary).
+ * Checkout is off while a piece is over the stock left or nothing can be bought. No address yet
+ * is fine: "Add an address" in the summary (or the "Deliver to" card) opens the form, and the
+ * checkout page asks for one too.
  */
 export default function BagPage() {
   const { t, locale } = useTranslation();
@@ -50,15 +54,11 @@ export default function BagPage() {
   const hasLines = !!cart && cart.lines.length > 0;
   // The delivery address and its fee as the server worked them out.
   const deliveryAddress = cart?.delivery.address ?? null;
-  // Checkout needs something to pay for, no piece over the stock, and a delivery address.
+  // Checkout needs something to pay for and no piece over the stock. The address can be added
+  // (or changed) on the checkout page too, so it isn't needed here.
   const checkoutDisabled =
-    !cart ||
-    cart.summary.pieces === 0 ||
-    cart.lines.some((line) => line.overStock) ||
-    !deliveryAddress ||
-    // We don't deliver to its area (any more): she has to pick another one.
-    cart.summary.shipping == null ||
-    updating;
+    !cart || cart.summary.pieces === 0 || cart.lines.some((line) => line.overStock) || updating;
+  const [addressOpen, setAddressOpen] = useState(false);
 
   return (
     <>
@@ -110,7 +110,15 @@ export default function BagPage() {
 
             <div className="flex flex-col gap-4 md:sticky md:top-28 md:pt-8">
               <DeliverToCard />
-              <OrderSummary summary={cart.summary} address={deliveryAddress} checkoutDisabled={checkoutDisabled} updating={updating} />
+              <PromoCode promo={cart.promo} disabled={updating} />
+              <OrderSummary
+                summary={cart.summary}
+                address={deliveryAddress}
+                checkoutDisabled={checkoutDisabled}
+                updating={updating}
+                onAddAddress={() => setAddressOpen(true)}
+                promo={cart.promo}
+              />
               {settings && <ServiceStrip settings={settings} />}
             </div>
           </div>
@@ -123,6 +131,7 @@ export default function BagPage() {
           <CheckoutBar total={cart.summary.total} disabled={checkoutDisabled} />
         </>
       )}
+      <AddressFormSheet open={addressOpen} onClose={() => setAddressOpen(false)} address={null} />
     </>
   );
 }

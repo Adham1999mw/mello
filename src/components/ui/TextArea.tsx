@@ -1,3 +1,4 @@
+import { useTranslation } from "@/i18n/useTranslation";
 import { useId, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
 import FieldMessage from "./FieldMessage";
 import { cn } from "./cn";
@@ -13,6 +14,8 @@ import { cn } from "./cn";
 
 export type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "prefix"> & {
   label: string;
+  /** Shows "Optional" on the label row. */
+  optional?: boolean;
   hint?: ReactNode;
   /** Error text. Also sets the error look and aria-invalid. */
   error?: ReactNode;
@@ -23,7 +26,8 @@ export type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "p
   className?: string;
 };
 
-export default function TextArea({ label, hint, error, counter, id, className, disabled, ref, ...props }: TextAreaProps) {
+export default function TextArea({ label, optional, hint, error, counter, id, className, disabled, ref, ...props }: TextAreaProps) {
+  const { t } = useTranslation();
   const autoId = useId();
   const inputId = id ?? autoId;
   const message = error ?? hint;
@@ -32,8 +36,9 @@ export default function TextArea({ label, hint, error, counter, id, className, d
 
   return (
     <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2", className)}>
-      <label htmlFor={inputId} className="text-sm font-medium text-ink">
-        {label}
+      <label htmlFor={inputId} className="flex justify-between gap-2 text-sm font-medium text-ink">
+        <span>{label}</span>
+        {optional && <span className="font-normal text-ink-muted">{t("auth.fields.optional")}</span>}
       </label>
       <textarea
         ref={ref}

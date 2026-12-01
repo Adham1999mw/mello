@@ -48,13 +48,56 @@ export type CartSummary = {
   shipping: number | null;
   /** Every piece in the bag has free shipping. */
   freeShipping: boolean;
-  /** itemsTotal + shipping (shipping counts as 0 while it is unknown). */
+  /** Taken off the pieces by her promo code (0 without one, or when it doesn't apply). */
+  discount: number;
+  /** itemsTotal − discount + shipping (shipping counts as 0 while it is unknown). */
   total: number;
   currency: "EGP";
 };
 
 /** Where the bag goes: her default address (with its area's fee), or null. */
-export type CartDelivery = { address: Address | null };
+/** Errors of POST / DELETE /api/cart/promo/. */
+export type PromoErrorCode =
+  | "method_not_allowed"
+  | "invalid_code"
+  | "not_authenticated"
+  | "promo_not_found"
+  | "promo_inactive"
+  | "promo_not_started"
+  | "promo_expired"
+  | "promo_used_up"
+  | "promo_already_used"
+  | "server_error";
+
+/** Why a code on her bag doesn't take anything off right now (null = it applies). */
+export type PromoReason =
+  | "inactive"
+  | "not_started"
+  | "expired"
+  | "used_up"
+  | "already_used"
+  | "min_order"
+  | "empty_bag";
+
+/** Her promo code and what it does to this bag, worked out by the database (promo_quote). */
+export type CartPromo = {
+  code: string;
+  kind: "percent" | "amount";
+  /** 10 (percent) or 100 (EGP). */
+  value: number;
+  /** EGP taken off (0 when `reason` is set). */
+  discount: number;
+  /** Pieces total needed, or null. */
+  minOrder: number | null;
+  reason: PromoReason | null;
+};
+
+export type CartDelivery = {
+  address: Address | null;
+  /** When an order to that address arrives ("2026-12-03" … "2026-12-05"), worked out by the
+   *  database (delivery_window). Null without an address or when the store set no days. */
+  arrives: { from: string; to: string } | null;
+};
 
 export type Cart = {
   lines: CartLine[];
@@ -62,6 +105,8 @@ export type Cart = {
   /** All pieces in the bag (same number as the header badge, /api/cart/count/). */
   count: number;
   delivery: CartDelivery;
+  /** Her promo code, or null. */
+  promo: CartPromo | null;
 };
 
 /** POST /api/cart/items/ */

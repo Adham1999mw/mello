@@ -1,4 +1,4 @@
-import type { Cart, CartDelivery, CartLine } from "./types";
+import type { Cart, CartDelivery, CartLine, CartPromo } from "./types";
 
 // Bag maths, shared by the API (src/lib/cart/server.ts) and the browser (the instant update
 // after − / + / Remove in src/store/services/cart.ts), so both always agree.
@@ -29,7 +29,11 @@ export function withQuantity<L extends Omit<CartLine, "overStock" | "lineTotal">
  * Delivery: free only when EVERY piece that counts has free shipping; otherwise the fee of the
  * default address's area (unknown = null while there is no address or area).
  */
-export function summarize(lines: CartLine[], delivery: CartDelivery = { address: null }): Cart {
+export function summarize(
+  lines: CartLine[],
+  delivery: CartDelivery = { address: null, arrives: null },
+  promo: CartPromo | null = null,
+): Cart {
   let pieces = 0;
   let count = 0;
   let subtotal = 0;
@@ -49,6 +53,8 @@ export function summarize(lines: CartLine[], delivery: CartDelivery = { address:
   const freeShipping = pieces > 0 && allFree;
   const fee = delivery.address?.shipping_fee;
   const shipping = pieces === 0 ? null : freeShipping ? 0 : fee == null ? null : toPiastres(fee);
+  // The discount itself is worked out by the database (promo_quote); here it only comes off.
+  const discount = promo && !promo.reason ? Math.min(toPiastres(promo.discount), items) : 0;
 
   return {
     lines,
@@ -59,10 +65,12 @@ export function summarize(lines: CartLine[], delivery: CartDelivery = { address:
       itemsTotal: toEgp(items),
       shipping: shipping == null ? null : toEgp(shipping),
       freeShipping,
-      total: toEgp(items + (shipping ?? 0)),
+      discount: toEgp(discount),
+      total: toEgp(items - discount + (shipping ?? 0)),
       currency: "EGP",
     },
     count,
     delivery,
+    promo,
   };
 }

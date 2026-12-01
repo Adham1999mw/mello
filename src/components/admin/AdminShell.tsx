@@ -89,6 +89,9 @@ function TopBar({ onSignOut }: { onSignOut: () => void }) {
   const { pathname } = useRouter();
   const links = [
     { href: "/admin", label: t("admin.products"), active: pathname === "/admin" || pathname === "/admin/product" },
+    { href: "/admin/orders", label: t("admin.ordersNav"), active: pathname === "/admin/orders" },
+    { href: "/admin/carts", label: t("admin.cartsNav"), active: pathname === "/admin/carts" },
+    { href: "/admin/promos", label: t("admin.promosNav"), active: pathname === "/admin/promos" },
     { href: "/admin/reviews", label: t("admin.reviewsNav"), active: pathname === "/admin/reviews" },
     { href: "/admin/delivery", label: t("admin.deliveryNav"), active: pathname === "/admin/delivery" },
     { href: "/admin/shipping", label: t("admin.shippingNav"), active: pathname === "/admin/shipping" },

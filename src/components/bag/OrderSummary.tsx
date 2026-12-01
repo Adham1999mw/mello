@@ -3,7 +3,7 @@ import { formatPrice } from "@/components/product/formatPrice";
 import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { Address } from "@/lib/address/types";
-import type { CartSummary } from "@/lib/cart/types";
+import type { CartPromo, CartSummary } from "@/lib/cart/types";
 import { LockIcon } from "./BagIcons";
 import { CHECKOUT_PATH, SHOP_NEW_PATH } from "./links";
 
@@ -21,8 +21,14 @@ export default function OrderSummary({
   address = null,
   checkoutDisabled = false,
   updating = false,
+  onAddAddress,
+  promo = null,
   className,
 }: {
+  /** Her promo code (Cart.promo), for the discount row. The code box is its own section (PromoCode). */
+  promo?: CartPromo | null;
+  /** No address yet: "Add an address" in the delivery row opens the address form. */
+  onAddAddress?: () => void;
   /** The bag is loading again after a change: the numbers are about to change. */
   updating?: boolean;
   summary: CartSummary;
@@ -65,8 +71,13 @@ export default function OrderSummary({
                   : t("bag.summary.deliveryNeedsAddress")
           }
           valueColor={summary.freeShipping ? "wine" : "ink"}
+          onClick={!address && !summary.freeShipping ? onAddAddress : undefined}
         />
+        {summary.discount > 0 && promo && (
+          <SummaryRow label={t("bag.promo.row", { code: promo.code })} value={`−${price(summary.discount)}`} valueColor="wine" />
+        )}
       </dl>
+
 
       <div className={cn("flex flex-col gap-2 border-t border-ink/10 pt-5 transition-opacity", updating && "opacity-50")}>
         <div className="flex items-baseline justify-between gap-4">
@@ -94,16 +105,46 @@ export default function OrderSummary({
   );
 }
 
-function SummaryRow({ label, value, valueColor = "ink" }: { label: string; value: string; valueColor?: "ink" | "wine" }) {
+function SummaryRow({
+  label,
+  value,
+  valueColor = "ink",
+  onClick,
+}: {
+  label: string;
+  value: string;
+  valueColor?: "ink" | "wine";
+  /** Makes the value a link-style button (e.g. "Add an address"). */
+  onClick?: () => void;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <Typography variant="bodySm" color="muted" as="dt">
         {label}
       </Typography>
-      <Typography variant="bodySm" color={valueColor} as="dd" className="font-medium tabular-nums">
-        {value}
-      </Typography>
+      <dd>
+        {onClick ? (
+          <SummaryAction onClick={onClick}>{value}</SummaryAction>
+        ) : (
+          <Typography variant="bodySm" color={valueColor} as="span" className="font-medium tabular-nums">
+            {value}
+          </Typography>
+        )}
+      </dd>
     </div>
+  );
+}
+
+/** A summary value she can tap: burgundy, underlined, 44px tall without moving the row. */
+export function SummaryAction({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="-my-3 inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-burgundy underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-burgundy"
+    >
+      {children}
+    </button>
   );
 }
 

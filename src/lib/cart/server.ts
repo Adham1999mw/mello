@@ -4,7 +4,7 @@ import { productImageUrl } from "@/lib/catalog/products";
 import type { Database } from "@/lib/supabase/database.types";
 import { MAX_QTY, summarize, withQuantity } from "./totals";
 import type { Address } from "@/lib/address/types";
-import type { Cart, CartErrorCode } from "./types";
+import type { Cart, CartDelivery, CartErrorCode, CartPromo } from "./types";
 
 export { MAX_QTY };
 
@@ -85,9 +85,15 @@ type CartRow = Database["public"]["Functions"]["get_cart"]["Returns"][number];
 
 /**
  * Turns get_cart() rows into the bag the page shows, with the totals worked out (./totals.ts).
- * `address`: her default address (my_addresses(true)), for the delivery fee.
+ * `address`: her default address (my_addresses(true)), for the delivery fee; `arrives`: when an
+ * order to it arrives (delivery_window).
  */
-export function buildCart(rows: CartRow[], address: Address | null = null): Cart {
+export function buildCart(
+  rows: CartRow[],
+  address: Address | null = null,
+  arrives: CartDelivery["arrives"] = null,
+  promo: CartPromo | null = null,
+): Cart {
   const lines = rows.map((row) => {
     const imageUrl = productImageUrl(row.image_url);
     return withQuantity(
@@ -110,5 +116,5 @@ export function buildCart(rows: CartRow[], address: Address | null = null): Cart
       row.quantity,
     );
   });
-  return summarize(lines, { address });
+  return summarize(lines, { address, arrives }, promo);
 }

@@ -160,6 +160,24 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=المفتاح_العام_هنا
    العنوان بالمنطقة). وبعده شغّل
    [`supabase/seed_shipping.sql`](../supabase/seed_shipping.sql) (كل مناطق مصر: 380 منطقة في الـ 27 محافظة، **بأسعار مثال**، عدّلها من
    لوحة التحكم ← **الشحن** `/admin/shipping/`).
+   وبعدها **New query** والصق
+   [`supabase/migrations/20261203000000_orders.sql`](../supabase/migrations/20261203000000_orders.sql)
+   → **Run** (جدول الطلبات، و`place_order` اللي بيحوّل الحقيبة لطلب وبيحسب كل المبالغ وبينقّص
+   المخزون، و`delivery_window` لمواعيد التوصيل). بيستخدمهم `/api/orders/` و`/api/cart/`.
+   وبعدها **New query** والصق
+   [`supabase/migrations/20261204000000_admin_orders.sql`](../supabase/migrations/20261204000000_admin_orders.sql)
+   → **Run** (تغيير حالة الطلب من الداشبورد `/admin/orders/`، وعدد الطلبات في كل حالة، ورجوع القطع
+   للمخزون لما الطلب يتلغى).
+   وبعدها **New query** والصق
+   [`supabase/migrations/20261205000000_order_calls.sql`](../supabase/migrations/20261205000000_order_calls.sql)
+   → **Run** (حالة المكالمة مع العميلة لكل طلب وسجل المكالمات).
+   وبعدها **New query** والصق
+   [`supabase/migrations/20261206000000_admin_carts.sql`](../supabase/migrations/20261206000000_admin_carts.sql)
+   → **Run** (صفحة «الحقائب» في الداشبورد: مين عنده قطع في حقيبته ودي أنهي قطع).
+   وبعدها **New query** والصق
+   [`supabase/migrations/20261207000000_promo_codes.sql`](../supabase/migrations/20261207000000_promo_codes.sql)
+   → **Run** (أكواد الخصم: جدول الأكواد، وتطبيقها على الحقيبة، وحساب الخصم في قاعدة البيانات، وبيعيد
+   إنشاء `place_order` عشان الخصم يتخصم من الطلب).
 2. **اعمل حسابك**: **Authentication** → **Users** → **Add user** → **Create new user** → اكتب إيميلك
    وكلمة سر قوية، وعلّم على **Auto Confirm User**.
 3. **خلّي حسابك أدمن**: SQL Editor → New query → الصق ده بإيميلك ودوس **Run**:

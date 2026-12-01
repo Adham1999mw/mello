@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { Json, ReviewStatus, Tables } from "@/lib/supabase/database.types";
+import type { Json, OrderCallStatus, ReviewStatus, Tables } from "@/lib/supabase/database.types";
 import { productImageUrl } from "@/lib/catalog/products";
 import type { ImageFit } from "@/lib/catalog/types";
 
@@ -470,7 +470,8 @@ export function errorKey(error: unknown):
   if (e.code === "23505") return "duplicate";
   if (e.code === "23503") return "inUse";
   if (e.code === "42501" || e.statusCode === "403" || /row-level security/i.test(e.message ?? "")) return "forbidden";
-  if (e.code === "23514" || e.code === "22P02" || e.code === "23502") return "invalid";
+  // 22023: a step that isn't allowed (e.g. an order that is already cancelled).
+  if (e.code === "23514" || e.code === "22P02" || e.code === "23502" || e.code === "22023") return "invalid";
   if (/fetch|network/i.test(e.message ?? "")) return "network";
   return "unknown";
 }
@@ -525,5 +526,228 @@ export async function setGovernorateActive(id: number, isActive: boolean) {
 /** One fee for every area of a governorate. */
 export async function setGovernorateFee(governorateId: number, fee: number) {
   const { error } = await supabase().from("areas").update({ shipping_fee: fee }).eq("governorate_id", governorateId);
+  if (error) throw error;
+}
+
+// ---------- Orders (/admin/orders/) ----------
+
+export type OrderStatus = Tables<"orders">["status"];
+export const ORDER_STATUSES: OrderStatus[] = ["placed", "confirmed", "shipped", "delivered", "cancelled"];
+
+/** Where an order can go next (same rules as admin_set_order_status in the database). */
+export const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
+  placed: ["confirmed", "cancelled"],
+  confirmed: ["shipped", "cancelled"],
+  shipped: ["delivered", "cancelled"],
+  delivered: [],
+  cancelled: [],
+};
+
+export type AdminOrderRow = Pick<
+  Tables<"orders">,
+  | "call_status"
+  | "call_attempts"
+  | "id"
+  | "number"
+  | "status"
+  | "recipient_name"
+  | "phone"
+  | "governorate_name_en"
+  | "governorate_name_ar"
+  | "area_name_en"
+  | "area_name_ar"
+  | "pieces"
+  | "total"
+  | "created_at"
+>;
+
+export type AdminOrder = Tables<"orders"> & { items: Tables<"order_items">[]; calls: Tables<"order_calls">[] };
+
+export type CallOutcome = Tables<"order_calls">["outcome"];
+/** The results she can log after a call, in the order the buttons show. */
+export const CALL_OUTCOMES: CallOutcome[] = ["confirmed", "no_answer", "call_later", "wrong_number", "customer_cancelled"];
+
+/** Orders, newest first: one status (or all), searched by number, name or phone. */
+export async function listAdminOrders(opts: {
+  status: OrderStatus | "all";
+  call?: OrderCallStatus | "all";
+  search?: string;
+  page: number;
+  pageSize: number;
+}) {
+  const from = (opts.page - 1) * opts.pageSize;
+  let query = supabase()
+    .from("orders")
+    .select(
+      "id, number, status, call_status, call_attempts, recipient_name, phone, governorate_name_en, governorate_name_ar, area_name_en, area_name_ar, pieces, total, created_at",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, from + opts.pageSize - 1);
+  if (opts.status !== "all") query = query.eq("status", opts.status);
+  if (opts.call && opts.call !== "all") query = query.eq("call_status", opts.call);
+  const q = opts.search?.trim().replace(/[%,()]/g, " ");
+  if (q) {
+    // "01012345678", "1012345678" or "+20 10 1234 5678" all find the same phone.
+    const digits = q.replace(/\D/g, "").replace(/^(20|0020)(?=1)/, "");
+    const filters = [`number.ilike.%${q}%`, `recipient_name.ilike.%${q}%`];
+    if (digits.length >= 4) filters.push(`phone.ilike.%${digits}%`);
+    query = query.or(filters.join(","));
+  }
+  const { data, count, error } = await query;
+  if (error?.code === "PGRST103") return { items: [] as AdminOrderRow[], total: 0 };
+  if (error) throw error;
+  return { items: (data ?? []).map((o) => ({ ...o, total: Number(o.total) })) as AdminOrderRow[], total: count ?? 0 };
+}
+
+/** One order with its pieces. */
+export async function getAdminOrder(id: number): Promise<AdminOrder | null> {
+  const { data, error } = await supabase()
+    .from("orders")
+    .select("*, items:order_items(*), calls:order_calls(*)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const order = data as unknown as AdminOrder;
+  order.items = [...order.items].sort((a, b) => a.id - b.id);
+  // Newest call first.
+  order.calls = [...(order.calls ?? [])].sort((a, b) => b.id - a.id);
+  return order;
+}
+
+/** Moves an order to its next status (cancelling puts the pieces back in stock). */
+export async function setOrderStatus(id: number, status: OrderStatus) {
+  const { error } = await supabase().rpc("admin_set_order_status", { order_id: id, new_status: status });
+  if (error) throw error;
+}
+
+/**
+ * Saves what happened on a call. "confirmed" also confirms a New order; "customer_cancelled"
+ * cancels it (pieces back in stock). Returns the order's status after the call.
+ */
+export async function logOrderCall(id: number, outcome: CallOutcome, note?: string): Promise<OrderStatus> {
+  const { data, error } = await supabase().rpc("admin_log_order_call", { order_id: id, outcome, note: note?.trim() || null });
+  if (error) throw error;
+  return data as OrderStatus;
+}
+
+/** How many orders are in each status. */
+export async function orderCounts(): Promise<Record<OrderStatus | "all", number>> {
+  const counts = { all: 0, placed: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
+  const { data, error } = await supabase().rpc("admin_order_counts");
+  if (error) throw error;
+  for (const row of data ?? []) {
+    if (row.status in counts) counts[row.status as OrderStatus] = row.total;
+    counts.all += row.total;
+  }
+  return counts;
+}
+
+// ---------- Bags (/admin/carts/) ----------
+// Who has pieces in their bag right now, and which. Read only. Totals come from the database.
+
+export type AdminCartLine = {
+  sku: string;
+  product_id: number;
+  product_slug: string;
+  name_en: string;
+  name_ar: string;
+  color_en: string;
+  color_ar: string;
+  color_hex: string;
+  size: string;
+  quantity: number;
+  price: number;
+  compare_at_price: number | null;
+  stock: number;
+  available: boolean;
+  image_url: string | null;
+  added_at: string;
+};
+
+export type AdminCart = {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  area: { en: string; ar: string } | null;
+  governorate: { en: string; ar: string } | null;
+  pieces: number;
+  itemsTotal: number;
+  lastChangedAt: string;
+  items: AdminCartLine[];
+};
+
+/** Customers with pieces in their bag, the most recently changed first; search by name, email or phone. */
+export async function listAdminCarts(opts: { search?: string; page: number; pageSize: number }) {
+  const { data, error } = await supabase().rpc("admin_carts", {
+    search: opts.search?.trim() || null,
+    page_limit: opts.pageSize,
+    page_offset: (opts.page - 1) * opts.pageSize,
+  });
+  if (error) throw error;
+  const rows = data ?? [];
+  const items: AdminCart[] = rows.map((r) => ({
+    userId: r.user_id,
+    name: r.full_name,
+    email: r.email,
+    phone: r.phone,
+    area: r.area_name_en && r.area_name_ar ? { en: r.area_name_en, ar: r.area_name_ar } : null,
+    governorate: r.governorate_en && r.governorate_ar ? { en: r.governorate_en, ar: r.governorate_ar } : null,
+    pieces: r.pieces,
+    itemsTotal: Number(r.items_total),
+    lastChangedAt: r.last_changed_at,
+    items: ((r.items as unknown as AdminCartLine[]) ?? []).map((l) => ({
+      ...l,
+      price: Number(l.price),
+      compare_at_price: l.compare_at_price == null ? null : Number(l.compare_at_price),
+    })),
+  }));
+  return { items, total: rows[0]?.total_count ?? 0 };
+}
+
+// ---------- Promo codes (/admin/promos/) ----------
+// The discount itself is worked out by the database (promo_quote) at the bag and at the order.
+
+export type AdminPromo = Tables<"promo_codes"> & { uses: number };
+export type PromoInput = Omit<Tables<"promo_codes">, "id" | "created_at" | "updated_at"> & { id?: number };
+
+/** Every code, newest first, with how many orders used it (cancelled orders don't count). */
+export async function listPromoCodes(): Promise<AdminPromo[]> {
+  const { data, error } = await supabase()
+    .from("promo_codes")
+    .select("*, promo_redemptions(count)")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const { promo_redemptions, ...promo } = row as typeof row & { promo_redemptions: { count: number }[] };
+    return {
+      ...promo,
+      value: Number(promo.value),
+      max_discount: promo.max_discount == null ? null : Number(promo.max_discount),
+      min_order: promo.min_order == null ? null : Number(promo.min_order),
+      uses: promo_redemptions?.[0]?.count ?? 0,
+    } as AdminPromo;
+  });
+}
+
+export async function savePromoCode({ id, ...input }: PromoInput) {
+  const row = { ...input, code: input.code.trim().toUpperCase() };
+  const { error } = id
+    ? await supabase().from("promo_codes").update(row).eq("id", id)
+    : await supabase().from("promo_codes").insert(row);
+  if (error) throw error;
+}
+
+export async function setPromoActive(id: number, isActive: boolean) {
+  const { error } = await supabase().from("promo_codes").update({ is_active: isActive }).eq("id", id);
+  if (error) throw error;
+}
+
+/** Deletes a code nobody used yet (a used one can only be turned off: the orders keep it). */
+export async function deletePromoCode(id: number) {
+  const { error } = await supabase().from("promo_codes").delete().eq("id", id);
   if (error) throw error;
 }

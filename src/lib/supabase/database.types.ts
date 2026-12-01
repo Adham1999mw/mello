@@ -5,6 +5,9 @@
  * replace this file with the generated one after changing the schema:
  *   npx supabase gen types typescript --project-id <project-ref> > src/lib/supabase/database.types.ts
  */
+/** What happened on the last call to the customer about an order (orders.call_status). */
+export type OrderCallStatus = "not_called" | "confirmed" | "no_answer" | "call_later" | "wrong_number" | "customer_cancelled";
+
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 /** reviews.status: only "approved" reviews are public (20261129000000_reviews.sql). */
@@ -354,6 +357,158 @@ export type Database = {
         Update: { name_en?: string; name_ar?: string; sort_order?: number; is_active?: boolean };
         Relationships: [];
       };
+      // Added by 20261203000000_orders.sql. Written only by place_order().
+      orders: {
+        Row: {
+          id: number;
+          number: string;
+          user_id: string;
+          status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+          payment_method: "cash";
+          address_id: number | null;
+          recipient_name: string;
+          phone: string;
+          governorate_code: string;
+          governorate_name_en: string;
+          governorate_name_ar: string;
+          area_id: number | null;
+          area_name_en: string;
+          area_name_ar: string;
+          street: string;
+          building: string | null;
+          floor: string | null;
+          apartment: string | null;
+          landmark: string | null;
+          notes: string | null;
+          pieces: number;
+          subtotal: number;
+          savings: number;
+          items_total: number;
+          shipping_fee: number;
+          free_shipping: boolean;
+          total: number;
+          arrives_from: string | null;
+          arrives_to: string | null;
+          // Added by 20261204000000_admin_orders.sql
+          confirmed_at: string | null;
+          shipped_at: string | null;
+          delivered_at: string | null;
+          cancelled_at: string | null;
+          // Added by 20261205000000_order_calls.sql
+          call_status: OrderCallStatus;
+          // Added by 20261207000000_promo_codes.sql
+          promo_code: string | null;
+          discount: number;
+          call_attempts: number;
+          last_called_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      // Added by 20261207000000_promo_codes.sql. Admins only.
+      promo_codes: {
+        Row: {
+          id: number;
+          code: string;
+          kind: "percent" | "amount";
+          value: number;
+          max_discount: number | null;
+          min_order: number | null;
+          max_uses: number | null;
+          per_customer: number;
+          starts_at: string | null;
+          ends_at: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: never;
+          code: string;
+          kind: "percent" | "amount";
+          value: number;
+          max_discount?: number | null;
+          min_order?: number | null;
+          max_uses?: number | null;
+          per_customer?: number;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          is_active?: boolean;
+        };
+        Update: Partial<Database["public"]["Tables"]["promo_codes"]["Insert"]>;
+        Relationships: [];
+      };
+      promo_redemptions: {
+        Row: { id: number; promo_id: number; order_id: number; user_id: string; discount: number; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "promo_redemptions_promo_id_fkey";
+            columns: ["promo_id"];
+            isOneToOne: false;
+            referencedRelation: "promo_codes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      // Added by 20261205000000_order_calls.sql. Written only by admin_log_order_call().
+      order_calls: {
+        Row: {
+          id: number;
+          order_id: number;
+          outcome: Exclude<OrderCallStatus, "not_called">;
+          note: string | null;
+          called_by: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "order_calls_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      order_items: {
+        Row: {
+          id: number;
+          order_id: number;
+          variant_id: number | null;
+          sku: string;
+          product_slug: string;
+          name_en: string;
+          name_ar: string;
+          color_name_en: string;
+          color_name_ar: string;
+          size_code: string;
+          size_name_en: string;
+          size_name_ar: string;
+          image_url: string | null;
+          unit_price: number;
+          unit_compare_at_price: number | null;
+          quantity: number;
+          line_total: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       areas: {
         Row: {
           id: number;
@@ -600,6 +755,70 @@ export type Database = {
           stock: number;
           cart_count: number;
         }[];
+      };
+      // Added by 20261207000000_promo_codes.sql
+      apply_promo: {
+        Args: { code: string };
+        Returns: string;
+      };
+      remove_promo: {
+        Args: never;
+        Returns: undefined;
+      };
+      my_promo: {
+        Args: never;
+        Returns: {
+          promo_id: number;
+          code: string;
+          kind: "percent" | "amount";
+          value: number;
+          min_order: number | null;
+          items_total: number;
+          discount: number;
+          reason: string | null;
+        }[];
+      };
+      // Added by 20261206000000_admin_carts.sql
+      admin_carts: {
+        Args: { search?: string | null; page_limit?: number; page_offset?: number };
+        Returns: {
+          user_id: string;
+          full_name: string | null;
+          email: string | null;
+          phone: string | null;
+          area_name_en: string | null;
+          area_name_ar: string | null;
+          governorate_en: string | null;
+          governorate_ar: string | null;
+          pieces: number;
+          items_total: number;
+          last_changed_at: string;
+          items: Json;
+          total_count: number;
+        }[];
+      };
+      // Added by 20261205000000_order_calls.sql
+      admin_log_order_call: {
+        Args: { order_id: number; outcome: string; note?: string | null };
+        Returns: string;
+      };
+      // Added by 20261204000000_admin_orders.sql
+      admin_set_order_status: {
+        Args: { order_id: number; new_status: string };
+        Returns: string;
+      };
+      admin_order_counts: {
+        Args: never;
+        Returns: { status: string; total: number }[];
+      };
+      // Added by 20261203000000_orders.sql
+      delivery_window: {
+        Args: { governorate_code: string };
+        Returns: { arrives_from: string; arrives_to: string }[];
+      };
+      place_order: {
+        Args: { notes?: string | null };
+        Returns: string;
       };
       cart_count: {
         Args: never;

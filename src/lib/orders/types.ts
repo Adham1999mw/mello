@@ -1,0 +1,63 @@
+// Shapes the orders API (src/pages/api/orders/) sends back. Safe to import in the browser.
+// Every amount is worked out by the database (place_order), never in the browser.
+
+export type OrderErrorCode =
+  | "method_not_allowed"
+  | "not_authenticated"
+  | "no_address"
+  | "invalid_area"
+  | "empty_bag"
+  | "over_stock"
+  | "promo_invalid"
+  | "invalid_notes"
+  | "not_found"
+  | "server_error";
+
+export type OrderLine = {
+  sku: string;
+  productSlug: string;
+  name: { ar: string; en: string };
+  color: { ar: string; en: string };
+  size: { code: string; ar: string; en: string };
+  imageUrl: string | null;
+  unitPrice: number;
+  unitCompareAtPrice: number | null;
+  quantity: number;
+  lineTotal: number;
+};
+
+export type Order = {
+  number: string;
+  status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+  /** The last call from the store about this order (for the customer's order page). */
+  call: {
+    status: "not_called" | "confirmed" | "no_answer" | "call_later" | "wrong_number" | "customer_cancelled";
+    attempts: number;
+    lastAt: string | null;
+  };
+  paymentMethod: "cash";
+  recipientName: string;
+  /** "01012345678". */
+  phone: string;
+  governorate: { code: string; name: { ar: string; en: string } };
+  area: { name: { ar: string; en: string } };
+  notes: string | null;
+  pieces: number;
+  subtotal: number;
+  savings: number;
+  itemsTotal: number;
+  shipping: number;
+  freeShipping: boolean;
+  /** The promo code used, and what it took off the pieces. */
+  promoCode: string | null;
+  discount: number;
+  total: number;
+  /** ISO dates, or null when the store set no delivery days. */
+  arrives: { from: string; to: string } | null;
+  /** ISO time. */
+  placedAt: string;
+  lines: OrderLine[];
+};
+
+/** POST /api/orders/ body. Everything else (address, pieces, prices) is read on the server. */
+export type PlaceOrderBody = { notes?: string };

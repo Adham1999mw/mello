@@ -62,9 +62,10 @@ export default function BottomNav() {
   const bagCount = useCartCount();
 
   // The product page has its own bar at the bottom (quantity + Add to bag) in this place,
-  // and so does the bag while it has pieces (total + Checkout). An empty bag keeps the tab bar.
+  // and so do the bag and checkout while the bag has pieces (total + Checkout / Place order).
+  // An empty bag keeps the tab bar.
   if (pathname === "/product/[slug]") return null;
-  if (pathname === "/bag" && bagCount > 0) return null;
+  if ((pathname === "/bag" || pathname === "/checkout") && bagCount > 0) return null;
 
   // Hidden while scrolling down (like the header), shown on scroll up,
   // but never in the first quarter of the hero.
