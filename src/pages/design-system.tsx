@@ -4,6 +4,7 @@ import {
   Accordion,
   Button,
   ColorSwatch,
+  CountBadge,
   DiscountBadge,
   IconButton,
   PasswordField,
@@ -151,6 +152,16 @@ export default function DesignSystemPage() {
             <Row name="DiscountBadge percent={...}">
               {[10, 20, 35].map((percent) => (
                 <DiscountBadge key={percent} percent={percent} />
+              ))}
+            </Row>
+            <Row name='CountBadge count={...} tone="burgundy"'>
+              {[1, 4, 120].map((count) => (
+                <CountBadge key={count} count={count} />
+              ))}
+            </Row>
+            <Row name='CountBadge tone="champagne"' dark>
+              {[1, 4, 120].map((count) => (
+                <CountBadge key={count} count={count} tone="champagne" />
               ))}
             </Row>
           </Group>

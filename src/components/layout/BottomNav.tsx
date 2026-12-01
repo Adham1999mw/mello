@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { Typography } from "@/components/ui";
 import { isHomePage, localePath, stripLocale } from "@/i18n/static";
 import { useTranslation, type MessageKey } from "@/i18n/useTranslation";
+import { useCartCount } from "@/store/services/cart";
 import { useHideOnScroll } from "./useHideOnScroll";
 
 // Phone-only tab bar fixed to the bottom of the screen (same pattern as the Luma website).
@@ -58,9 +59,12 @@ export default function BottomNav() {
   const { pathname, asPath } = useRouter();
   const { hidden } = useHideOnScroll();
   const inHeroTop = useInHeroTop(pathname);
+  const bagCount = useCartCount();
 
-  // The product page has its own bar at the bottom (quantity + Add to bag) in this place.
+  // The product page has its own bar at the bottom (quantity + Add to bag) in this place,
+  // and so does the bag while it has pieces (total + Checkout). An empty bag keeps the tab bar.
   if (pathname === "/product/[slug]") return null;
+  if (pathname === "/bag" && bagCount > 0) return null;
 
   // Hidden while scrolling down (like the header), shown on scroll up,
   // but never in the first quarter of the hero.

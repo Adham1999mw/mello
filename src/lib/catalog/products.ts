@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
+import { westernDigits } from "@/i18n/intl";
 import { createClient } from "@/lib/supabase/client";
 import type { Database, Views } from "@/lib/supabase/database.types";
 import type {
@@ -55,13 +56,14 @@ export function productImageUrl(url: string | null): string | null {
   return `${base}/storage/v1/object/public/${IMAGE_BUCKET}/${url.replace(/^\/+/, "")}`;
 }
 
-/** Picks the Arabic or English field: `localized(product, "name", locale)`. */
+/** Picks the Arabic or English field: `localized(product, "name", locale)`. Digits come out as 0–9. */
 export function localized<K extends string>(
   item: { [P in `${K}_ar` | `${K}_en`]: string | null },
   key: K,
   locale: Locale,
 ): string {
-  return (item[`${key}_${locale}` as `${K}_ar`] ?? item[`${key}_ar` as `${K}_ar`] ?? "") as string;
+  // Digits as 0–9 even when the admin typed ٠–٩ (src/i18n/intl.ts).
+  return westernDigits((item[`${key}_${locale}` as `${K}_ar`] ?? item[`${key}_ar` as `${K}_ar`] ?? "") as string);
 }
 
 function clampPageSize(size: number | undefined): number {
@@ -320,12 +322,17 @@ export async function getProductBySlug(
 
 /**
  * Link to a product page, without the locale (wrap it in `localePath`):
- *   localePath(locale, productPath("layla-maxi-dress"))          -> "/ar/product/layla-maxi-dress/"
- *   localePath(locale, productPath("layla-maxi-dress", "black")) -> "/ar/product/layla-maxi-dress/?color=black"
+ *   localePath(locale, productPath("layla-maxi-dress"))               -> "/ar/product/layla-maxi-dress/"
+ *   localePath(locale, productPath("layla-maxi-dress", "black"))      -> "/ar/product/layla-maxi-dress/?color=black"
+ *   localePath(locale, productPath("layla-maxi-dress", "black", "M")) -> ".../?color=black&size=M"  (the bag)
  */
-export function productPath(slug: string, colorSlug?: string | null): string {
+export function productPath(slug: string, colorSlug?: string | null, sizeCode?: string | null): string {
   const path = `/product/${encodeURIComponent(slug)}`;
-  return colorSlug ? `${path}?color=${encodeURIComponent(colorSlug)}` : path;
+  const params = new URLSearchParams();
+  if (colorSlug) params.set("color", colorSlug);
+  if (colorSlug && sizeCode) params.set("size", sizeCode);
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
 }
 
 /**

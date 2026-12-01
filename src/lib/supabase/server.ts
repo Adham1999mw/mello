@@ -1,7 +1,8 @@
-import "server-only";
+// Server code (API routes). Not "server-only": that package throws in Pages Router API routes.
 import { createServerClient, serializeCookieHeader } from "@supabase/ssr";
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { GetServerSidePropsContext } from "next";
+import { AUTH_COOKIE_NAME } from "./cookie";
 import type { Database } from "./database.types";
 
 type ReqRes =
@@ -17,6 +18,7 @@ export function createClient({ req, res }: ReqRes) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: { name: AUTH_COOKIE_NAME },
       cookies: {
         getAll() {
           return Object.entries(req.cookies).map(([name, value]) => ({

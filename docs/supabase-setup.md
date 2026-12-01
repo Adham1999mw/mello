@@ -148,6 +148,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=المفتاح_العام_هنا
    → **Run** (تقييمات المنتجات: نجوم + تعليق العميلة). التقييم بيتحفظ `pending` ومش بيظهر غير لما
    الأدمن يغيّر `status` لـ `approved` من **Table Editor → reviews** (لحد ما نعمل صفحة الأدمن).
    «مشترية مؤكدة» = `is_verified`، بيعلّمها الأدمن بإيده دلوقتي.
+   وبعده **New query** والصق
+   [`supabase/migrations/20261201000000_cart.sql`](../supabase/migrations/20261201000000_cart.sql)
+   → **Run** (حقيبة التسوق: جدول `cart_items` والدالتين `add_to_cart` و`cart_count`)، وبعده
+   [`supabase/migrations/20261201010000_cart_manage.sql`](../supabase/migrations/20261201010000_cart_manage.sql)
+   → **Run** (`get_cart` و`set_cart_qty` و`remove_from_cart`). بيستخدمهم `/api/cart/` و`/api/cart/items/`
+   و`/api/cart/count/`.
 2. **اعمل حسابك**: **Authentication** → **Users** → **Add user** → **Create new user** → اكتب إيميلك
    وكلمة سر قوية، وعلّم على **Auto Confirm User**.
 3. **خلّي حسابك أدمن**: SQL Editor → New query → الصق ده بإيميلك ودوس **Run**:

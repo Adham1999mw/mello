@@ -12,6 +12,8 @@ type Item = {
   label: string;
   current: boolean;
   href?: LinkProps["href"];
+  /** `false` when `href` already has the language in it (a language switch). */
+  locale?: LinkProps["locale"];
   onSelect?: () => void;
   /** Id of the tab button (for the panel's aria-labelledby). */
   id?: string;
@@ -92,6 +94,7 @@ export default function SegmentedTabs({ items, label, className }: { items: Item
         <Link
           key={item.label}
           href={item.href ?? "#"}
+          locale={item.locale}
           aria-current={item.current ? "page" : undefined}
           className={cn(ITEM, item.current ? CURRENT : OTHER)}
         >

@@ -22,7 +22,7 @@ import { useProductPicker } from "./useProductPicker";
  * from the server (getServerSideProps in pages/product/[slug].tsx).
  *
  * Built step by step. Now: photos, the buy box head, color and size, quantity + Add to bag
- * (UI only: the bag isn't saved yet), the service strip, the details rows, reviews.
+ * (saved to her bag, see useAddToBag), the service strip, the details rows, reviews.
  */
 export default function ProductPage({
   product,
@@ -30,12 +30,15 @@ export default function ProductPage({
   reviews,
   settings,
   wantedColor,
+  wantedSize = null,
 }: {
   product: ProductDetail;
   stats: ReviewStats;
   reviews: ReviewPage;
   settings: StoreSettings | null;
   wantedColor: string | null;
+  /** ?size= from a bag link: opens on that size. */
+  wantedSize?: string | null;
 }) {
   const { t, locale } = useTranslation();
   const router = useRouter();
@@ -47,6 +50,7 @@ export default function ProductPage({
       const path = router.asPath.split(/[?#]/)[0]; // keeps the trailing slash
       router.replace(`${path}?color=${encodeURIComponent(slug)}`, undefined, { shallow: true, scroll: false });
     },
+    wantedSize,
   );
 
   const name = localized(product, "name", locale);
@@ -56,7 +60,7 @@ export default function ProductPage({
 
   const addToBag = useAddToBag();
   function handleAdd() {
-    if (variant) addToBag({ variant, qty });
+    if (variant) void addToBag({ variant, qty });
   }
 
   return (

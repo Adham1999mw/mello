@@ -6,6 +6,7 @@ import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
 import TextField from "@mui/material/TextField";
 import { Button, Typography } from "@/components/ui";
+import { numberLocale } from "@/i18n/intl";
 import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
 import { listAdminProducts, type AdminProductRow } from "@/lib/admin/api";
@@ -136,7 +137,7 @@ function ProductRow({ product: p }: { product: AdminProductRow }) {
           </Typography>
         )}
         <Typography variant="bodySm" as="span">
-          {p.minPrice != null ? t("admin.list.from", { price: p.minPrice.toLocaleString(locale) }) : t("admin.list.noVariants")}
+          {p.minPrice != null ? t("admin.list.from", { price: p.minPrice.toLocaleString(numberLocale(locale)) }) : t("admin.list.noVariants")}
         </Typography>
         <Typography variant="caption" color="muted">
           {t("admin.list.variants", { count: p.variantCount })} · {t("admin.list.stock", { count: p.totalStock })}

@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import Button from "./Button";
 import { useTranslation } from "@/i18n/useTranslation";
 import Typography from "./Typography";
 import { cn } from "./cn";
 import { toast, useToasts, type Toast } from "./toast";
 
 // Where toasts appear. Mounted once in _app.tsx; show one with toast.success({ title, message }).
+//
+// An `action` adds one link under the message ("View bag").
 //
 // Look: a quiet white card of frosted glass with a hairline border and a soft long shadow, like a
 // boutique's printed note. A small burgundy seal whose check draws itself in, the title in the
@@ -149,7 +152,7 @@ function ToastCard({ toast: item, index, expanded, offset, frontHeight, paused, 
   const close = (x = 0, y = -24) => setLeaving({ x, y });
 
   function onPointerDown(e: PointerEvent<HTMLLIElement>) {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if ((e.target as HTMLElement).closest("button, a")) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -228,6 +231,17 @@ function ToastCard({ toast: item, index, expanded, offset, frontHeight, paused, 
             <Typography variant="bodySm" color="muted" className="mt-1 break-words">
               {item.message}
             </Typography>
+          )}
+          {item.action && (
+            <Button
+              variant="link"
+              href={item.action.href}
+              onClick={() => close()}
+              tabIndex={contentHidden ? -1 : 0}
+              className="mt-1"
+            >
+              {item.action.label}
+            </Button>
           )}
         </div>
         <button

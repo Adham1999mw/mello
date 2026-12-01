@@ -11,7 +11,7 @@ import type { ProductDetail, ReviewPage, ReviewStats, StoreSettings } from "@/li
 import { sanitizeRichText } from "@/lib/richText/sanitize";
 import { createAnonClient } from "@/lib/supabase/anon";
 
-// /product/layla-maxi-dress/ (English) and /ar/product/layla-maxi-dress/ (optional ?color=black).
+// /product/layla-maxi-dress/ (English) and /ar/product/layla-maxi-dress/ (optional ?color=black&size=M).
 //
 // The product is loaded on the server for every request, so the HTML already has the name,
 // photos and price (good for Google and link previews), and a new product works right away.
@@ -33,6 +33,8 @@ type FoundProps = {
   /** Delivery & returns (null if it couldn't load: the page still works without it). */
   settings: StoreSettings | null;
   color: string | null;
+  /** ?size= (links from the bag). Used only with `color`. */
+  size: string | null;
 };
 type MissingProps = { locale: Locale; notFound: true };
 type Props = FoundProps | MissingProps;
@@ -58,6 +60,7 @@ export const getServerSideProps: GetServerSideProps<Props, Params> = async ({ pa
 
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
   const color = typeof query.color === "string" ? query.color : null;
+  const size = color && typeof query.size === "string" ? query.size : null;
   return {
     props: {
       locale,
@@ -70,6 +73,7 @@ export const getServerSideProps: GetServerSideProps<Props, Params> = async ({ pa
         delivery_en: sanitizeRichText(settings.delivery_en) ?? "",
       },
       color,
+      size,
     },
   };
 };
@@ -104,16 +108,17 @@ export default function ProductRoute(props: Props) {
       </>
     );
   }
-  const { product, stats, reviews, settings, color } = props;
-  // `key`: opening another product (or color link) starts the page fresh.
+  const { product, stats, reviews, settings, color, size } = props;
+  // `key`: opening another product (or color / size link) starts the page fresh.
   return (
     <ProductPage
-      key={`${product.slug}-${color ?? ""}`}
+      key={`${product.slug}-${color ?? ""}-${size ?? ""}`}
       product={product}
       stats={stats}
       reviews={reviews}
       settings={settings}
       wantedColor={color}
+      wantedSize={size}
     />
   );
 }

@@ -1,9 +1,13 @@
+import { useState } from "react";
 import Link from "next/link";
-import { IconButton, typography } from "@/components/ui";
+import { CountBadge, IconButton, iconButtonClasses, typography } from "@/components/ui";
 import { localePath } from "@/i18n/static";
 import { useTranslation, type MessageKey } from "@/i18n/useTranslation";
+import { useCartCount } from "@/store/services/cart";
 import { useHideOnScroll } from "./useHideOnScroll";
 import HeaderAccount from "./HeaderAccount";
+import Monogram from "./Monogram";
+import SiteDrawer from "./SiteDrawer";
 
 // Text links, shown on desktop only (md and up).
 const navLinks: { href: string; label: MessageKey }[] = [
@@ -68,42 +72,73 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <path d="M16 16l4.5 4.5" />
         </HeaderIcon> */}
         <HeaderAccount />
-        <HeaderIcon label={t("nav.bag")}>
-          <path d="M5.5 8.5h13l-1 12h-11z" />
-          <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
-        </HeaderIcon>
-        <HeaderIcon label={t("nav.menu")}>
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </HeaderIcon>
+        <HeaderBag onHero={overlay && atTop} />
+        <HeaderMenu />
       </div>
     </header>
   );
 }
 
-// The ND monogram in the current text color: the cream logo image is used as a mask
-// over a `currentColor` fill, so it turns burgundy with the rest of the ivory bar.
-// The image's edges are partly see-through, so the mask is stacked 3 times to make it solid.
-const monogramMask = Array(3).fill("url(/brand/needle-monogram-cream.webp)").join(", ");
+// The menu icon: opens the side drawer (SiteDrawer). The drawer mounts on the first tap (so the
+// bag isn't loaded on every page for nothing), closed, then opens on the next frame so MUI
+// plays the slide in.
+function HeaderMenu() {
+  const { t } = useTranslation();
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
 
-function Monogram() {
+  function openDrawer() {
+    if (mounted) return setOpen(true);
+    setMounted(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+  }
+
   return (
-    <span
-      aria-hidden="true"
-      className="block aspect-[596/389] w-[38px] bg-current md:w-[46px]"
-      style={{
-        maskImage: monogramMask,
-        maskSize: "contain",
-        maskRepeat: "no-repeat",
-        maskComposite: "add",
-      }}
-    />
+    <>
+      <HeaderIcon label={t("nav.menu")} onClick={openDrawer} expanded={open}>
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </HeaderIcon>
+      {mounted && <SiteDrawer open={open} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+// The bag icon: a link to /bag/ with the number of pieces on it (0 = no badge).
+// The badge is burgundy on the ivory bar and cream on the burgundy hero.
+function HeaderBag({ onHero }: { onHero: boolean }) {
+  const { t, locale } = useTranslation();
+  const count = useCartCount();
+
+  return (
+    <Link
+      href={localePath(locale, "/bag")}
+      aria-label={count > 0 ? t("nav.bagWithCount", { count }) : t("nav.bag")}
+      className={iconButtonClasses({ className: "relative -mx-0.5 -my-[11px]" })}
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+        <path d="M5.5 8.5h13l-1 12h-11z" />
+        <path d="M9 8.5V7a3 3 0 0 1 6 0v1.5" />
+      </svg>
+      <CountBadge count={count} tone={onHero ? "champagne" : "burgundy"} className="absolute end-0.5 top-0.5" />
+    </Link>
   );
 }
 
 // A 44×44px tap area with a 22px line icon inside, in the header's current color.
-function HeaderIcon({ label, children }: { label: string; children: React.ReactNode }) {
+function HeaderIcon({
+  label,
+  children,
+  onClick,
+  expanded,
+}: {
+  label: string;
+  children: React.ReactNode;
+  onClick?: () => void;
+  /** For a button that opens something (the menu drawer). */
+  expanded?: boolean;
+}) {
   return (
-    <IconButton label={label} className="-mx-0.5 -my-[11px]">
+    <IconButton label={label} onClick={onClick} aria-haspopup={expanded === undefined ? undefined : "dialog"} aria-expanded={expanded} className="-mx-0.5 -my-[11px]">
       <svg
         width="22"
         height="22"

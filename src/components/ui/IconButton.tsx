@@ -54,6 +54,30 @@ type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label
   className?: string;
 };
 
+/**
+ * The class string of an IconButton, for a `next/link` that must look like one
+ * (e.g. the header bag icon, which goes to /bag/). Add `aria-label` to the link yourself.
+ */
+export function iconButtonClasses({
+  variant = "plain",
+  tone = "current",
+  size = "md",
+  className,
+}: { variant?: IconButtonVariant; tone?: IconButtonTone; size?: IconButtonSize; className?: string } = {}): string {
+  return cn(
+    "flex shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
+    // sm: the invisible 44px tap layer needs a positioned button (unless it already is, e.g. `absolute`).
+    size === "sm"
+      ? cn("size-8 after:absolute after:-inset-1.5 after:content-['']", !/\b(absolute|fixed|sticky)\b/.test(className ?? "") && "relative")
+      : "size-11",
+    "focus-visible:outline-2 focus-visible:outline-offset-2",
+    "disabled:pointer-events-none disabled:opacity-40",
+    variant === "outline" ? "rounded-full border" : "rounded-brand",
+    TONES[tone][variant],
+    className,
+  );
+}
+
 export default function IconButton({
   label,
   variant = "plain",
@@ -68,18 +92,7 @@ export default function IconButton({
     <button
       type={type}
       aria-label={label}
-      className={cn(
-        "flex shrink-0 cursor-pointer items-center justify-center transition-colors duration-200",
-        // sm: the invisible 44px tap layer needs a positioned button (unless it already is, e.g. `absolute`).
-        size === "sm"
-          ? cn("size-8 after:absolute after:-inset-1.5 after:content-['']", !/\b(absolute|fixed|sticky)\b/.test(className ?? "") && "relative")
-          : "size-11",
-        "focus-visible:outline-2 focus-visible:outline-offset-2",
-        "disabled:pointer-events-none disabled:opacity-40",
-        variant === "outline" ? "rounded-full border" : "rounded-brand",
-        TONES[tone][variant],
-        className,
-      )}
+      className={iconButtonClasses({ variant, tone, size, className })}
       {...props}
     >
       {children}

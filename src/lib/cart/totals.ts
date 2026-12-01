@@ -1,0 +1,54 @@
+import type { Cart, CartLine } from "./types";
+
+// Bag maths, shared by the API (src/lib/cart/server.ts) and the browser (the instant update
+// after − / + / Remove in src/store/services/cart.ts), so both always agree.
+// Sums are done in piastres (whole numbers) so they don't pick up float errors.
+
+/** Most pieces of one variant a bag can hold (cart_items.quantity check). */
+export const MAX_QTY = 99;
+
+const toPiastres = (egp: number) => Math.round(Number(egp) * 100);
+const toEgp = (piastres: number) => piastres / 100;
+
+/** The pieces of a line that count toward the total: capped at the stock, 0 when not available. */
+const countedQty = (line: Pick<CartLine, "available" | "quantity" | "maxQuantity">) =>
+  line.available ? Math.min(line.quantity, line.maxQuantity) : 0;
+
+/** The line with a new quantity, and its overStock and lineTotal worked out again. */
+export function withQuantity<L extends Omit<CartLine, "overStock" | "lineTotal">>(line: L, quantity: number): CartLine {
+  const next = { ...line, quantity };
+  return {
+    ...next,
+    overStock: next.available && quantity > next.maxQuantity,
+    lineTotal: toEgp(toPiastres(next.unitPrice) * countedQty(next)),
+  };
+}
+
+/** The whole bag (summary and count) from its lines. */
+export function summarize(lines: CartLine[]): Cart {
+  let pieces = 0;
+  let count = 0;
+  let subtotal = 0;
+  let total = 0;
+
+  for (const line of lines) {
+    const qty = countedQty(line);
+    const price = toPiastres(line.unitPrice);
+    count += line.quantity;
+    pieces += qty;
+    total += price * qty;
+    subtotal += (line.unitCompareAtPrice == null ? price : toPiastres(line.unitCompareAtPrice)) * qty;
+  }
+
+  return {
+    lines,
+    summary: {
+      pieces,
+      subtotal: toEgp(subtotal),
+      savings: toEgp(subtotal - total),
+      total: toEgp(total),
+      currency: "EGP",
+    },
+    count,
+  };
+}

@@ -47,6 +47,9 @@ Buttons and text come from **`@/components/ui`**: `Button`, `IconButton`, `Typog
 Arabic is right-to-left (English is the default locale). Use logical properties and utilities
 (`ms-*`, `pe-*`, `start-*`, `text-start`, `margin-inline-start`) instead of left/right.
 Every user-facing string goes in both `src/i18n/messages/en.ts` and `ar.ts`.
+Numbers use Western digits (0–9) in both languages, never ٠–٩: format with `formatPrice` /
+`formatNumber` / `formatPercent`, or pass `numberLocale(locale)` / `dateLocale(locale)` from
+`src/i18n/intl.ts` to any Intl formatter. Don't write ٠–٩ in `ar.ts`.
 
 ## 4. Server (Vercel)
 

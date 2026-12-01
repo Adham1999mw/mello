@@ -8,13 +8,22 @@ import type { PriceInfo } from "./ProductHead";
  * variant, its stock, the price and the photos. Shared by the product page and Quick view.
  *
  * Opens on the first variant in stock (`wantedColor` first if it has one); she can change both.
+ * `wantedSize` (a link from the bag) opens on that size when the color comes in it, even sold out,
+ * so she sees the piece she added.
  * A new color keeps the size if that color has it in stock, else its first size in stock.
  * A new size or color starts again from 1 piece. `onColor` runs after a color change (the page
  * puts it in the address).
  */
-export function useProductPicker(product: ProductDetail, wantedColor: string | null, onColor?: (slug: string) => void) {
+export function useProductPicker(
+  product: ProductDetail,
+  wantedColor: string | null,
+  onColor?: (slug: string) => void,
+  wantedSize: string | null = null,
+) {
   const [color, setColor] = useState(() => defaultColor(product, wantedColor));
-  const [size, setSize] = useState(() => defaultSize(product, color));
+  const [size, setSize] = useState(() =>
+    color && wantedSize && findVariant(product, color, wantedSize) ? wantedSize : defaultSize(product, color),
+  );
   const [qty, setQty] = useState(1);
   const variant = color && size ? findVariant(product, color, size) : undefined;
 

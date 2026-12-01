@@ -3,11 +3,12 @@
 // Live examples of every variant: /design-system/ and /ar/design-system/.
 export { default as Button, buttonClasses } from "./Button";
 export type { ButtonProps, ButtonShape, ButtonSize, ButtonTone, ButtonVariant } from "./Button";
-export { default as IconButton } from "./IconButton";
+export { default as IconButton, iconButtonClasses } from "./IconButton";
 export type { IconButtonSize, IconButtonTone, IconButtonVariant } from "./IconButton";
 export { default as Typography, typography } from "./Typography";
 export type { TypographyColor, TypographyVariant } from "./Typography";
 export { default as DiscountBadge } from "./DiscountBadge";
+export { default as CountBadge } from "./CountBadge";
 export type { DiscountBadgeProps } from "./DiscountBadge";
 export { cn } from "./cn";
 export { default as TextField } from "./TextField";
@@ -22,7 +23,7 @@ export type { FieldMessageTone } from "./FieldMessage";
 export { default as SegmentedTabs } from "./SegmentedTabs";
 export { default as Toaster } from "./Toaster";
 export { toast, setPendingToast, takePendingToast } from "./toast";
-export type { Toast, ToastTone } from "./toast";
+export type { Toast, ToastAction, ToastTone } from "./toast";
 export { ColorSwatch, SizeOption } from "./OptionButtons";
 export { default as QuantityStepper } from "./QuantityStepper";
 export { default as Accordion } from "./Accordion";

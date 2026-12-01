@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import { dateLocale } from "@/i18n/intl";
 import { localePath } from "@/i18n/static";
+import { toLocale } from "@/i18n/config";
 import { useLocale } from "@/i18n/useLocale";
 import { formatPhone, phoneDigits } from "@/lib/auth/form";
 import { useCustomer } from "@/store/hooks";
@@ -36,8 +38,8 @@ export function displayPhone(phone: string | null | undefined): string {
   return phone ? `+20 ${formatPhone(phoneDigits(phone))}` : "";
 }
 
-/** "2026-11-25T..." -> "November 2026" / "نوفمبر ٢٠٢٦". */
+/** "2026-11-25T..." -> "November 2026" / "نوفمبر 2026". */
 export function memberSince(createdAt: string | undefined, locale: string): string {
   if (!createdAt) return "";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric" }).format(new Date(createdAt));
+  return new Intl.DateTimeFormat(dateLocale(toLocale(locale)), { month: "long", year: "numeric" }).format(new Date(createdAt));
 }

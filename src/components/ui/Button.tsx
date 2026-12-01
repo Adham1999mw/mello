@@ -23,7 +23,8 @@ import { typography } from "./Typography";
 export type ButtonVariant = "solid" | "outline" | "text" | "link";
 export type ButtonTone = "burgundy" | "champagne" | "ink" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
-/** `sharp`: the brand's 2px corners. `field`: 14px corners and 54px tall, to sit next to TextFields in a form. */
+/** `sharp`: the brand's 2px corners. `field`: 14px corners and 54px tall, to sit next to TextFields in a form
+ * (`size="sm"`: 44px, for compact places like the side drawer). */
 export type ButtonShape = "sharp" | "field";
 
 // Full class names (not built from pieces) so Tailwind can find them.
@@ -113,7 +114,7 @@ export function buttonClasses({
     variant === "link"
       ? "min-h-11 rounded-none border-b"
       : shape === "field"
-        ? "min-h-[54px] rounded-field border px-5"
+        ? cn("rounded-field border", size === "sm" ? "min-h-11 px-4" : "min-h-[54px] px-5")
         : cn("rounded-brand border", SIZES[size]),
     TONES[tone][variant],
     TONES[tone].focus,

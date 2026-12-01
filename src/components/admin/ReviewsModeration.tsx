@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
+import { dateLocale } from "@/i18n/intl";
 import CircularProgress from "@mui/material/CircularProgress";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Rating from "@mui/material/Rating";
@@ -145,7 +146,7 @@ function ReviewCard({ review, onChanged }: { review: AdminReview; onChanged: () 
       ? review.product.name_en
       : review.product.name_ar
     : t("admin.reviews.deletedProduct");
-  const date = new Date(review.created_at).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", {
+  const date = new Date(review.created_at).toLocaleDateString(dateLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",

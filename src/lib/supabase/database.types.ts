@@ -341,6 +341,35 @@ export type Database = {
         Relationships: [];
       };
       // Added by 20261128000000_product_specs.sql: exactly one row (id = true).
+      // Added by 20261201000000_cart.sql. Customers insert/update only through add_to_cart().
+      cart_items: {
+        Row: {
+          id: number;
+          user_id: string;
+          variant_id: number;
+          quantity: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: never;
+          user_id?: string;
+          variant_id: number;
+          quantity: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: { quantity?: number };
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       store_settings: {
         Row: {
           id: true;
@@ -512,6 +541,63 @@ export type Database = {
           created_at: string;
           updated_at: string;
         }[];
+      };
+      // Added by 20261201000000_cart.sql
+      add_to_cart: {
+        Args: { variant_sku: string; qty?: number };
+        Returns: {
+          variant_id: number;
+          sku: string;
+          quantity: number;
+          added: number;
+          limited: boolean;
+          stock: number;
+          cart_count: number;
+        }[];
+      };
+      cart_count: {
+        Args: never;
+        Returns: number;
+      };
+      // Added by 20261201010000_cart_manage.sql
+      get_cart: {
+        Args: never;
+        Returns: {
+          sku: string;
+          quantity: number;
+          product_slug: string;
+          name_ar: string;
+          name_en: string;
+          color_name_ar: string;
+          color_name_en: string;
+          color_hex: string;
+          color_slug: string;
+          size_code: string;
+          size_name_ar: string;
+          size_name_en: string;
+          image_url: string | null;
+          image_alt_ar: string | null;
+          image_alt_en: string | null;
+          price: number;
+          compare_at_price: number | null;
+          stock: number;
+          available: boolean;
+          added_at: string;
+        }[];
+      };
+      set_cart_qty: {
+        Args: { variant_sku: string; qty: number };
+        Returns: {
+          sku: string;
+          quantity: number;
+          limited: boolean;
+          stock: number;
+          cart_count: number;
+        }[];
+      };
+      remove_from_cart: {
+        Args: { variant_sku: string };
+        Returns: number;
       };
     };
     Enums: { [_ in never]: never };

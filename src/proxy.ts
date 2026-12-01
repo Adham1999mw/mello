@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SIGNED_IN_HOME, isResetLink } from "@/lib/auth/guestOnly";
+import { AUTH_COOKIE_NAME } from "@/lib/supabase/cookie";
 
 // Next.js Proxy (formerly "middleware"): runs on the server before a page loads.
 //
@@ -18,6 +19,7 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookieOptions: { name: AUTH_COOKIE_NAME },
     cookies: {
       getAll: () => request.cookies.getAll(),
       // Supabase may refresh an expired session here; pass the new cookies on to the browser.

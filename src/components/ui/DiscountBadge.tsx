@@ -2,7 +2,7 @@ import { formatPercent } from "@/components/product/formatPrice";
 import { useTranslation } from "@/i18n/useTranslation";
 import { cn } from "./cn";
 
-// The sale label: a small flat burgundy rectangle with ivory text, "٢٠٪ خصم" / "20% off".
+// The sale label: a small flat burgundy rectangle with ivory text, "20% خصم" / "20% off".
 // One shape everywhere a discount shows (product cards, lookbook), so shoppers learn it once.
 // Display only. `className` is for layout only (position, margin), not for restyling.
 //   <DiscountBadge percent={20} />

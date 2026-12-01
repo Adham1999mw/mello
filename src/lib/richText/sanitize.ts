@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { westernDigits } from "@/i18n/intl";
 
 // Server only (getServerSideProps): cleans admin-written HTML before the page shows it with
 // dangerouslySetInnerHTML. Anything not listed here is removed: <script>, <style>, <iframe>,
@@ -45,5 +46,6 @@ export function sanitizeRichText(value: string | null | undefined): string | nul
   if (!value || !value.trim()) return null;
   const html = sanitizeHtml(STARTS_WITH_TAG.test(value) ? value : plainToHtml(value), OPTIONS).trim();
   const text = html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
-  return text ? html : null;
+  // Digits as 0–9, like the rest of the store (src/i18n/intl.ts).
+  return text ? westernDigits(html) : null;
 }

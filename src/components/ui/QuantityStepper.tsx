@@ -1,7 +1,9 @@
 import { cn } from "./cn";
 import IconButton from "./IconButton";
 
-// − 1 + : a quantity picker as tall as a form field (LAYOUT.fieldHeight), white with a thin border.
+// − 1 + : a quantity picker, white with a thin border.
+//   size  field  as tall as a form field (LAYOUT.fieldHeight, 54px): next to Add to bag. The default.
+//         row    44px (LAYOUT.minTapTarget): in a list of pieces (the bag).
 // The − and + buttons are 44×44 and turn off at `min` / `max`. Labels are passed in translated.
 //
 //   <QuantityStepper value={qty} max={stock} onChange={setQty}
@@ -14,20 +16,22 @@ type Props = {
   max: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  size?: "field" | "row";
   labels: { group: string; decrease: string; increase: string };
-  /** Shows the number in the shopper's digits (e.g. Arabic ٣). */
+  /** Formats the number (formatNumber: Western digits in both languages). */
   format?: (value: number) => string;
   /** Extra classes for layout only. */
   className?: string;
 };
 
-export default function QuantityStepper({ value, min = 1, max, onChange, disabled = false, labels, format = String, className }: Props) {
+export default function QuantityStepper({ value, min = 1, max, onChange, disabled = false, size = "field", labels, format = String, className }: Props) {
   return (
     <div
       role="group"
       aria-label={labels.group}
       className={cn(
-        "inline-grid h-[54px] grid-cols-[44px_minmax(32px,auto)_44px] items-center rounded-field border border-ink/20 bg-white",
+        "inline-grid grid-cols-[44px_minmax(32px,auto)_44px] items-center rounded-field border border-ink/20 bg-white",
+        size === "row" ? "h-11" : "h-[54px]",
         disabled && "opacity-50",
         className,
       )}

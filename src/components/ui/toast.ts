@@ -13,11 +13,15 @@ export type Toast = {
   tone: ToastTone;
   title: string;
   message?: string;
+  /** A link under the message, e.g. { label: t("bag.view"), href: localePath(locale, "/bag") }. */
+  action?: ToastAction;
   /** Milliseconds on screen. Paused while hovered, focused or the tab is hidden. */
   duration: number;
 };
 
-type ToastInput = { title: string; message?: string; duration?: number };
+export type ToastAction = { label: string; href: string };
+
+type ToastInput = { title: string; message?: string; action?: ToastAction; duration?: number };
 
 const MAX_VISIBLE = 3;
 const DEFAULT_DURATION = 5000;
@@ -30,10 +34,10 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-function show(tone: ToastTone, { title, message, duration = DEFAULT_DURATION }: ToastInput) {
+function show(tone: ToastTone, { title, message, action, duration = DEFAULT_DURATION }: ToastInput) {
   const id = nextId++;
   // Newest first. The same title twice in a row (a double submit) replaces the old one.
-  toasts = [{ id, tone, title, message, duration }, ...toasts.filter((t) => t.title !== title)].slice(0, MAX_VISIBLE);
+  toasts = [{ id, tone, title, message, action, duration }, ...toasts.filter((t) => t.title !== title)].slice(0, MAX_VISIBLE);
   emit();
   return id;
 }
