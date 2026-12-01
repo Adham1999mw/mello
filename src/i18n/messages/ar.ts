@@ -96,9 +96,17 @@ const ar: Messages = {
     disabled: "غير متاح",
     sampleText: "قطع مصنوعة لتناسبكِ، غُرزة بغُرزة",
   },
+  contact: {
+    whatsappMessage: "أهلًا نيدل، عندي سؤال.",
+    whatsappSub: "واتساب · {number}",
+    whatsapp: "كلمينا على واتساب",
+  },
   footer: {
     tagline: "أزياء نسائية، صُنعت في مصر.",
     privacy: "سياسة الخصوصية",
+    navLabel: "روابط الموقع",
+    contact: "تواصلي معنا",
+    contactAria: "تواصلي معنا على واتساب، {number} (يفتح واتساب)",
     rights: "© {year} نيدل. جميع الحقوق محفوظة.",
   },
   privacy: {

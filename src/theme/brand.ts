@@ -18,7 +18,19 @@ export const BRAND = {
    * TODO: replace the placeholder with the real address (it becomes a mailto link once it has an "@").
    */
   contactEmail: "[contact email]",
+  /** Customer service WhatsApp: country code + number, digits only (used in wa.me links). */
+  whatsapp: "201068420563",
+  /** The same number as shown to customers. */
+  whatsappDisplay: "+20 10 6842 0563",
 } as const;
+
+/**
+ * Link that opens a WhatsApp chat with the brand (the app on phones, WhatsApp Web on computers),
+ * with `text` already typed in the message box.
+ */
+export function whatsappUrl(text?: string): string {
+  return `https://wa.me/${BRAND.whatsapp}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
 
 /** Brand palette, sampled from the logo and the leather label. */
 export const COLORS = {

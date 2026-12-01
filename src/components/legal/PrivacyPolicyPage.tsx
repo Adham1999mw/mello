@@ -1,7 +1,7 @@
 import Seo from "@/components/seo/Seo";
 import { Button, Typography } from "@/components/ui";
 import { useTranslation, type MessageKey } from "@/i18n/useTranslation";
-import { BRAND } from "@/theme/brand";
+import { BRAND, whatsappUrl } from "@/theme/brand";
 
 // Privacy policy (/privacy/, /ar/privacy/). Static page.
 // Google sign-in needs this page's address on the OAuth consent screen (Branding).
@@ -73,6 +73,17 @@ export default function PrivacyPolicyPage() {
             {section.after?.map((item) => (
               <Typography key={item}>{t(key(section.id, item))}</Typography>
             ))}
+            {section.id === "contact" && (
+              <Button
+                variant="outline"
+                href={whatsappUrl(t("contact.whatsappMessage"))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="justify-self-start"
+              >
+                {t("contact.whatsapp")} <span dir="ltr">{BRAND.whatsappDisplay}</span>
+              </Button>
+            )}
             {section.id === "contact" &&
               (email.includes("@") ? (
                 <Button variant="link" href={`mailto:${email}`} dir="ltr" className="justify-self-start">

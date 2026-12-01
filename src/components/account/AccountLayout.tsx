@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { BRAND, whatsappUrl } from "@/theme/brand";
 import { useRouter } from "next/router";
 import { Button, IconButton, Typography, cn } from "@/components/ui";
 import { localePath } from "@/i18n/static";
@@ -152,7 +153,13 @@ function AccountMenu({ page }: { page: AccountPageId }) {
       </MenuGroup>
 
       <MenuGroup title={t("account.menu.help")}>
-        <MenuRow href="/privacy#privacy-contact" icon={<ChatIcon />} label={t("account.menu.contact")} />
+        <MenuRow
+          href={whatsappUrl(t("contact.whatsappMessage"))}
+          external
+          icon={<ChatIcon />}
+          label={t("account.menu.contact")}
+          sub={<span dir="ltr">{t("contact.whatsappSub", { number: BRAND.whatsappDisplay })}</span>}
+        />
         <MenuRow href="/privacy" icon={<ShieldIcon />} label={t("account.menu.privacy")} />
       </MenuGroup>
 
@@ -194,8 +201,11 @@ function MenuRow({
   active = false,
   desktopOnly,
   soon,
+  external,
 }: {
   href?: string;
+  /** `href` is another site or app (WhatsApp): opens in a new tab, not a page of this site. */
+  external?: boolean;
   icon: ReactNode;
   label: string;
   sub?: ReactNode;
@@ -240,15 +250,23 @@ function MenuRow({
   if (!href) {
     return <div className={rowClass}>{content}</div>;
   }
+  const linkClass = cn(
+    rowClass,
+    "hover:bg-burgundy/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy",
+    active && "md:bg-leather",
+  );
+  if (external) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+        {content}
+      </a>
+    );
+  }
   return (
     <Link
       href={localePath(locale, href)}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        rowClass,
-        "hover:bg-burgundy/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-burgundy",
-        active && "md:bg-leather",
-      )}
+      className={linkClass}
     >
       {content}
     </Link>

@@ -95,9 +95,17 @@ const en = {
     disabled: "Not available",
     sampleText: "Pieces made to fit you, stitch by stitch",
   },
+  contact: {
+    whatsappMessage: "Hi Needle, I have a question.",
+    whatsappSub: "WhatsApp · {number}",
+    whatsapp: "WhatsApp us",
+  },
   footer: {
     tagline: "Women's wear, made in Egypt.",
     privacy: "Privacy policy",
+    navLabel: "Footer",
+    contact: "Contact us",
+    contactAria: "Contact us on WhatsApp, {number} (opens WhatsApp)",
     rights: "© {year} Needle. All rights reserved.",
   },
   privacy: {
@@ -173,7 +181,7 @@ const en = {
     },
     contact: {
       title: "Contact us",
-      body: "Questions about your privacy, or a request about your data? Email us:",
+      body: "Questions about your privacy, or a request about your data? Message us on WhatsApp or email us:",
     },
   },
   toast: {
