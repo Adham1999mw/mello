@@ -63,6 +63,7 @@ export default function ProductList() {
       <TextField
         type="search"
         label={t("admin.list.search")}
+        placeholder={t("admin.ph.productSearch")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         fullWidth

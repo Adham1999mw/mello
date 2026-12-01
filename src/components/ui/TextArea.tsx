@@ -31,7 +31,7 @@ export default function TextArea({ label, hint, error, counter, id, className, d
   const invalid = Boolean(error);
 
   return (
-    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2", className)}>
+    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2", className)}>
       <label htmlFor={inputId} className="text-sm font-medium text-ink">
         {label}
       </label>

@@ -85,6 +85,8 @@ type CommonProps = {
   startIcon?: ReactNode;
   /** An icon after the text (on the left in Arabic). */
   endIcon?: ReactNode;
+  /** Busy (saving, adding): a spinner in place of the start icon, can't be pressed again. */
+  loading?: boolean;
   /** Extra classes for layout only (margins, flex, position). Use the props for the look. */
   className?: string;
   children?: ReactNode;
@@ -128,11 +130,17 @@ export function buttonClasses({
  *   <Button variant="text" tone="danger" onClick={remove}>{t("admin.form.remove")}</Button>
  */
 export default function Button(props: ButtonProps) {
-  const { variant, tone, size, shape, fullWidth, startIcon, endIcon, className, children, ...rest } = props;
+  const { variant, tone, size, shape, fullWidth, startIcon, endIcon, loading, className, children, ...rest } = props;
   const classes = cn(buttonClasses({ variant, tone, size, shape, fullWidth }), className);
   const content = (
     <>
-      {startIcon && <span aria-hidden="true" className="-ms-1 flex shrink-0">{startIcon}</span>}
+      {loading ? (
+        <span aria-hidden="true" className="-ms-1 flex shrink-0">
+          <Spinner />
+        </span>
+      ) : (
+        startIcon && <span aria-hidden="true" className="-ms-1 flex shrink-0">{startIcon}</span>
+      )}
       {children}
       {endIcon && <span aria-hidden="true" className="-me-1 flex shrink-0">{endIcon}</span>}
     </>
@@ -149,8 +157,25 @@ export default function Button(props: ButtonProps) {
   const { type = "button", ...buttonProps } = rest as Omit<ButtonAsButton, keyof CommonProps>;
   return (
     // `type="button"` by default so a Button inside a form doesn't submit it by accident.
-    <button type={type} {...buttonProps} className={classes}>
+    <button
+      type={type}
+      {...buttonProps}
+      disabled={buttonProps.disabled || loading}
+      aria-busy={loading || undefined}
+      // Busy keeps its full colour (only "can't press" is dimmed).
+      className={cn(classes, loading && "disabled:opacity-100")}
+    >
       {content}
     </button>
+  );
+}
+
+/** The busy spinner: a ring in the button's text colour (it stops for reduced motion). */
+function Spinner() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="animate-spin motion-reduce:animate-none">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.2" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }

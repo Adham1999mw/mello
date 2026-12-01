@@ -3,6 +3,7 @@ import type { NextApiResponse } from "next";
 import { productImageUrl } from "@/lib/catalog/products";
 import type { Database } from "@/lib/supabase/database.types";
 import { MAX_QTY, summarize, withQuantity } from "./totals";
+import type { Address } from "@/lib/address/types";
 import type { Cart, CartErrorCode } from "./types";
 
 export { MAX_QTY };
@@ -82,8 +83,11 @@ export function readQty(req: { body?: unknown }, { min, fallback }: { min: numbe
 
 type CartRow = Database["public"]["Functions"]["get_cart"]["Returns"][number];
 
-/** Turns get_cart() rows into the bag the page shows, with the totals worked out (./totals.ts). */
-export function buildCart(rows: CartRow[]): Cart {
+/**
+ * Turns get_cart() rows into the bag the page shows, with the totals worked out (./totals.ts).
+ * `address`: her default address (my_addresses(true)), for the delivery fee.
+ */
+export function buildCart(rows: CartRow[], address: Address | null = null): Cart {
   const lines = rows.map((row) => {
     const imageUrl = productImageUrl(row.image_url);
     return withQuantity(
@@ -101,9 +105,10 @@ export function buildCart(rows: CartRow[]): Cart {
         unitPrice: Number(row.price),
         unitCompareAtPrice: row.compare_at_price == null ? null : Number(row.compare_at_price),
         addedAt: row.added_at,
+        freeShipping: row.free_shipping,
       },
       row.quantity,
     );
   });
-  return summarize(lines);
+  return summarize(lines, { address });
 }

@@ -3,6 +3,8 @@ import Head from "next/head";
 import {
   Accordion,
   Button,
+  Checkbox,
+  ChipGroup,
   ColorSwatch,
   CountBadge,
   DiscountBadge,
@@ -11,6 +13,8 @@ import {
   PasswordRules,
   PhoneField,
   SegmentedTabs,
+  PickerField,
+  SelectField,
   SizeOption,
   TextField,
   Typography,
@@ -219,6 +223,18 @@ export default function DesignSystemPage() {
             <Row name="PasswordField + PasswordRules">
               <PasswordDemo label={t("auth.fields.password")} />
             </Row>
+            <Row name="SelectField">
+              <SelectDemo label={t("address.fields.governorate")} placeholder={t("address.fields.choose")} />
+            </Row>
+            <Row name="PickerField">
+              <PickerDemo label={t("address.fields.city")} placeholder={t("address.fields.choose")} />
+            </Row>
+            <Row name="ChipGroup">
+              <ChipDemo label={t("address.fields.label")} labels={[t("address.labels.home"), t("address.labels.work")]} />
+            </Row>
+            <Row name="Checkbox">
+              <Checkbox label={t("address.fields.makeDefault")} defaultChecked />
+            </Row>
           </div>
 
           <Group title={t("designSystem.fieldButtons")}>
@@ -388,3 +404,65 @@ function ArrowIcon() {
 }
 
 export { getStaticProps } from "@/i18n/static";
+
+function PickerDemo({ label, placeholder }: { label: string; placeholder: string }) {
+  const { locale } = useTranslation();
+  const [value, setValue] = useState("");
+  const areas = [
+    ["nasr", "Nasr City", "مدينة نصر", 50],
+    ["heliopolis", "Heliopolis", "مصر الجديدة", 50],
+    ["maadi", "Maadi", "المعادي", 50],
+    ["new-cairo", "New Cairo", "القاهرة الجديدة", 55],
+    ["zamalek", "Zamalek", "الزمالك", 50],
+    ["shorouk", "Shorouk City", "مدينة الشروق", 60],
+    ["madinaty", "Madinaty", "مدينتي", 60],
+    ["capital", "New Administrative Capital", "العاصمة الإدارية الجديدة", 65],
+  ] as const;
+  return (
+    <PickerField
+      className="w-full"
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={setValue}
+      options={areas.map(([id, en, ar, fee]) => ({
+        value: id,
+        label: locale === "ar" ? ar : en,
+        keywords: locale === "ar" ? en : ar,
+        meta: formatPrice(fee, locale),
+      }))}
+    />
+  );
+}
+
+function SelectDemo({ label, placeholder }: { label: string; placeholder: string }) {
+  const [value, setValue] = useState("");
+  return (
+    <SelectField
+      className="w-full"
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      options={[
+        { value: "cairo", label: "Cairo · القاهرة" },
+        { value: "giza", label: "Giza · الجيزة" },
+      ]}
+    />
+  );
+}
+
+function ChipDemo({ label, labels }: { label: string; labels: [string, string] }) {
+  const [value, setValue] = useState<"home" | "work">("home");
+  return (
+    <ChipGroup
+      label={label}
+      value={value}
+      onChange={setValue}
+      options={[
+        { value: "home", label: labels[0] },
+        { value: "work", label: labels[1] },
+      ]}
+    />
+  );
+}

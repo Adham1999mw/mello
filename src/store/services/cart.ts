@@ -1,5 +1,4 @@
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import { summarize, withQuantity } from "@/lib/cart/totals";
 import type {
   AddToCartResult,
   Cart,
@@ -7,6 +6,7 @@ import type {
   RemoveFromCartResult,
   SetCartQtyResult,
 } from "@/lib/cart/types";
+import { useGuestBagCount } from "@/lib/cart/guest";
 import { useCustomer } from "../hooks";
 import type { RootState } from "../store";
 import { api } from "./api";
@@ -20,8 +20,10 @@ import { api } from "./api";
  *   const [setQty] = useSetCartQtyMutation();          setQty({ sku, qty: 3 });   // 0 removes
  *   const [remove] = useRemoveFromCartMutation();      remove({ sku });
  *
- * − / + and Remove change the page at once (optimistic) and go back if the server says no.
- * Every answer carries the new count, so the badge updates without asking again.
+ * Prices, totals and the delivery fee are worked out only on the server: after every change
+ * (add, quantity, remove, another delivery address) the bag is loaded again from GET /api/cart/.
+ * The browser never adds anything up. While that is on its way the page shows the bag as busy.
+ * The badge takes the new count from the change's answer.
  * Errors: cartErrorCode(error) → "out_of_stock", "not_authenticated", ... (CartErrorCode).
  *
  * The queries are cached per account (their argument is the user id), so after signing out
@@ -34,13 +36,17 @@ export function cartErrorCode(error: unknown): CartErrorCode {
   return data?.error ?? "server_error";
 }
 
+/** The bag (GET /api/cart/): loaded again after every change, for its prices and fees. */
+export const BAG = { type: "Cart" as const, id: "BAG" };
+const BAG_ON_SUCCESS = (result: unknown) => (result ? [BAG] : []);
+
 const userIdOf = (getState: () => unknown) => (getState() as RootState).auth.user?.id ?? null;
 
 export const cartApi = api.injectEndpoints({
   endpoints: (build) => ({
     getCart: build.query<Cart, string>({
       query: () => "cart/",
-      providesTags: [{ type: "Cart", id: "BAG" }],
+      providesTags: [BAG],
     }),
 
     getCartCount: build.query<number, string>({
@@ -51,92 +57,42 @@ export const cartApi = api.injectEndpoints({
 
     addToCart: build.mutation<AddToCartResult, { sku: string; qty?: number }>({
       query: (body) => ({ url: "cart/items/", method: "POST", body }),
-      async onQueryStarted(_arg, { dispatch, getState, queryFulfilled }) {
-        const userId = userIdOf(getState);
-        try {
-          const { data } = await queryFulfilled;
-          if (userId) dispatch(cartApi.util.upsertQueryData("getCartCount", userId, data.cartCount));
-        } catch {
-          // The caller shows the error (cartErrorCode).
-        }
-      },
-      // A new piece: the bag page (if open) loads again to get its photo, name and price.
-      invalidatesTags: (result) => (result ? [{ type: "Cart", id: "BAG" }] : []),
+      onQueryStarted: (_arg, api) => storeCount(api),
+      invalidatesTags: BAG_ON_SUCCESS,
     }),
 
     setCartQty: build.mutation<SetCartQtyResult, { sku: string; qty: number }>({
       query: (body) => ({ url: "cart/items/", method: "PATCH", body }),
-      async onQueryStarted({ sku, qty }, { dispatch, getState, queryFulfilled }) {
-        const userId = userIdOf(getState);
-        if (!userId) return;
-        const undo = applyToBag(dispatch, userId, (cart) =>
-          summarize(
-            cart.lines.flatMap((line) =>
-              line.sku !== sku ? [line] : qty <= 0 ? [] : [withQuantity(line, Math.min(qty, line.maxQuantity))],
-            ),
-          ),
-        );
-        try {
-          const { data } = await queryFulfilled;
-          dispatch(cartApi.util.upsertQueryData("getCartCount", userId, data.cartCount));
-          // The server capped it at a lower stock than we knew: show its number.
-          if (data.item.quantity > 0) {
-            applyToBag(dispatch, userId, (cart) =>
-              summarize(
-                cart.lines.map((line) =>
-                  line.sku === sku && line.quantity !== data.item.quantity
-                    ? withQuantity({ ...line, stock: data.item.stock }, data.item.quantity)
-                    : line,
-                ),
-              ),
-            );
-          }
-        } catch {
-          undo();
-          // Stock or availability changed under her: load the bag again to show the truth.
-          dispatch(api.util.invalidateTags([{ type: "Cart", id: "BAG" }]));
-        }
-      },
+      onQueryStarted: (_arg, api) => storeCount(api),
+      // Also on failure: stock or availability changed under her, so show the truth.
+      invalidatesTags: [BAG],
     }),
 
     removeFromCart: build.mutation<RemoveFromCartResult, { sku: string }>({
       query: ({ sku }) => ({ url: `cart/items/?sku=${encodeURIComponent(sku)}`, method: "DELETE" }),
-      async onQueryStarted({ sku }, { dispatch, getState, queryFulfilled }) {
-        const userId = userIdOf(getState);
-        if (!userId) return;
-        const undo = applyToBag(dispatch, userId, (cart) => summarize(cart.lines.filter((line) => line.sku !== sku)));
-        try {
-          const { data } = await queryFulfilled;
-          dispatch(cartApi.util.upsertQueryData("getCartCount", userId, data.cartCount));
-        } catch {
-          undo();
-        }
-      },
+      onQueryStarted: (_arg, api) => storeCount(api),
+      invalidatesTags: BAG_ON_SUCCESS,
     }),
   }),
 });
 
-/** Changes the cached bag at once (and the badge with it). Returns a function that puts both back. */
-function applyToBag(
-  dispatch: (action: unknown) => unknown,
-  userId: string,
-  change: (cart: Cart) => Cart,
-): () => void {
-  let nextCount: number | null = null;
-  const bag = dispatch(
-    cartApi.util.updateQueryData("getCart", userId, (draft) => {
-      const next = change(draft as Cart);
-      nextCount = next.count;
-      return next;
-    }),
-  ) as { undo: () => void };
-  const count = dispatch(
-    cartApi.util.updateQueryData("getCartCount", userId, (draft) => (nextCount ?? draft) as number),
-  ) as { undo: () => void };
-  return () => {
-    bag.undo();
-    count.undo();
-  };
+/** The header badge takes the count from the answer (no extra request for it). */
+async function storeCount({
+  dispatch,
+  getState,
+  queryFulfilled,
+}: {
+  dispatch: (action: unknown) => unknown;
+  getState: () => unknown;
+  queryFulfilled: Promise<{ data: { cartCount: number } }>;
+}) {
+  const userId = userIdOf(getState);
+  try {
+    const { data } = await queryFulfilled;
+    if (userId) dispatch(cartApi.util.upsertQueryData("getCartCount", userId, data.cartCount));
+  } catch {
+    // The caller shows the error (cartErrorCode).
+  }
 }
 
 export const {
@@ -159,14 +115,17 @@ export function useCart() {
     signedOut: status === "signedOut",
     isLoading: status === "loading" || (!!user && query.isLoading),
     isError: query.isError,
+    /** Loading it again after a change (prices and fees from the server). */
+    isFetching: !!user && query.isFetching,
     error: query.error,
     refetch: query.refetch,
   };
 }
 
-/** Pieces in the bag, for the header badge. 0 while signed out or loading. */
+/** Pieces in the bag, for the header badge. Signed out: the pieces waiting in this browser. */
 export function useCartCount(): number {
   const { user } = useCustomer();
+  const guest = useGuestBagCount();
   const { currentData } = useGetCartCountQuery(user?.id ?? "", { skip: !user });
-  return user ? (currentData ?? 0) : 0;
+  return user ? (currentData ?? 0) : guest;
 }

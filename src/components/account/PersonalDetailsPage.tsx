@@ -75,7 +75,7 @@ function DetailsForm() {
         name="fullName"
         control={control}
         render={({ field, fieldState }) => (
-          <TextField {...field} label={t("auth.fields.name")} autoComplete="name" autoCapitalize="words" error={fieldState.error?.message} />
+          <TextField {...field} label={t("auth.fields.name")} placeholder={t("auth.fields.namePlaceholder")} autoComplete="name" autoCapitalize="words" error={fieldState.error?.message} />
         )}
       />
       <Controller
@@ -94,6 +94,7 @@ function DetailsForm() {
       />
       <TextField
         label={t("auth.fields.email")}
+        placeholder={t("auth.fields.emailPlaceholder")}
         value={user?.email ?? ""}
         readOnly
         ltr

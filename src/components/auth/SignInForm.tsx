@@ -114,6 +114,7 @@ export default function SignInForm() {
           <PasswordField
             {...field}
             label={t("auth.fields.password")}
+            placeholder={t("auth.fields.passwordPlaceholder")}
             autoComplete="current-password"
             enterKeyHint="go"
             invalid={wrongCredentials}

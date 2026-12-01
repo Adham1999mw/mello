@@ -22,11 +22,14 @@ export default function BagItem({
   line,
   onQty,
   onRemove,
+  busy = false,
   className,
 }: {
   line: CartLine;
   onQty: (qty: number) => void;
   onRemove: () => void;
+  /** A change is on its way (the bag is loading again): − / + and Remove wait. */
+  busy?: boolean;
   className?: string;
 }) {
   const { t, locale } = useTranslation();
@@ -105,6 +108,7 @@ export default function BagItem({
               // An over-stock line can still go down, one at a time, to what is left.
               max={Math.max(line.maxQuantity, line.quantity)}
               onChange={(qty) => onQty(line.overStock && qty > line.maxQuantity ? line.maxQuantity : qty)}
+              disabled={busy}
               format={n}
               labels={{ group: t("bag.item.qty", { name }), decrease: t("product.buy.dec"), increase: t("product.buy.inc") }}
             />
@@ -113,6 +117,7 @@ export default function BagItem({
             variant="text"
             size="sm"
             onClick={onRemove}
+            disabled={busy}
             aria-label={t("bag.item.removeLabel", { name })}
             startIcon={<TrashIcon />}
             className="-ms-2"

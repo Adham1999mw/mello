@@ -76,6 +76,7 @@ export default function DeliverySettings() {
   const dayField = (key: DayKey, label: string, error = false) => (
     <TextField
       label={label}
+      placeholder={t("admin.ph.days")}
       value={form[key]}
       onChange={(e) => set({ [key]: e.target.value.replace(/\D/g, "").slice(0, 2) })}
       error={error}
@@ -136,6 +137,7 @@ export default function DeliverySettings() {
           {dayField("exchange_days", t("admin.delivery.exchangeDays"))}
           <TextField
             label={t("admin.delivery.freeShipping")}
+            placeholder={t("admin.ph.threshold")}
             value={form.free_shipping_threshold}
             onChange={(e) => set({ free_shipping_threshold: e.target.value.replace(/[^\d.]/g, "") })}
             helperText={t("admin.delivery.freeShippingHelp")}

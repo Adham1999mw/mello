@@ -14,6 +14,8 @@ import { createClient } from "@/lib/supabase/server";
  * Pieces in the signed-in customer's bag. A piece is a variant (color × size), sent by its SKU.
  * The stock checks run in the database (supabase/migrations/20261201*_cart*.sql), so they
  * can't be skipped. Every answer has `cartCount`: all pieces in the bag now (header badge).
+ * Prices, totals and the delivery fee come only from GET /api/cart/: the page loads it again
+ * after every change.
  *
  * POST   { sku, qty? }   add qty (default 1, 1–99). Adding the same SKU again adds to it.
  *   200: { item: { variantId, sku, quantity, added, limited, stock }, cartCount }
@@ -98,6 +100,7 @@ async function remove(req: NextApiRequest, res: NextApiResponse<RemoveFromCartRe
   const supabase = createClient({ req, res });
   const { data, error } = await supabase.rpc("remove_from_cart", { variant_sku: sku });
   if (error) return sendDbError(res, "remove_from_cart", error);
+
 
   noStore(res);
   return res.status(200).json({ cartCount: data ?? 0 });

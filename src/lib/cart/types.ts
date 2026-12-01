@@ -1,4 +1,5 @@
 // Shapes the cart API (src/pages/api/cart/) sends back. Safe to import in the browser.
+import type { Address } from "@/lib/address/types";
 // Money is EGP as a number with up to 2 decimals.
 
 /** One piece (a variant: color × size) in the bag. */
@@ -26,6 +27,8 @@ export type CartLine = {
   unitCompareAtPrice: number | null;
   /** unitPrice × the quantity that counts (capped at the stock). 0 when not available. */
   lineTotal: number;
+  /** The product ships for free (admin switch). Delivery is free only when every piece is. */
+  freeShipping: boolean;
   addedAt: string;
 };
 
@@ -34,18 +37,31 @@ export type CartSummary = {
   pieces: number;
   /** Before sale prices: Σ (old price, or price) × quantity. */
   subtotal: number;
-  /** subtotal − total. 0 when nothing is on sale. */
+  /** subtotal − itemsTotal. 0 when nothing is on sale. */
   savings: number;
-  /** What she pays for the pieces. Delivery is added at checkout. */
+  /** What she pays for the pieces. */
+  itemsTotal: number;
+  /**
+   * Delivery fee: 0 when every piece has free shipping, else the fee of her default address's
+   * area. null = not known yet (no address, or we no longer deliver to its area).
+   */
+  shipping: number | null;
+  /** Every piece in the bag has free shipping. */
+  freeShipping: boolean;
+  /** itemsTotal + shipping (shipping counts as 0 while it is unknown). */
   total: number;
   currency: "EGP";
 };
+
+/** Where the bag goes: her default address (with its area's fee), or null. */
+export type CartDelivery = { address: Address | null };
 
 export type Cart = {
   lines: CartLine[];
   summary: CartSummary;
   /** All pieces in the bag (same number as the header badge, /api/cart/count/). */
   count: number;
+  delivery: CartDelivery;
 };
 
 /** POST /api/cart/items/ */

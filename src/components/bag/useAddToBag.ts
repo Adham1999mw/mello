@@ -5,8 +5,10 @@ import { authHref } from "@/components/auth/useAuthPage";
 import { formatNumber } from "@/components/product/formatPrice";
 import { localePath, stripLocale } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
+import { addGuestItem } from "@/lib/cart/guest";
 import { localized } from "@/lib/catalog/products";
 import type { ProductVariant } from "@/lib/catalog/types";
+import { useCustomer } from "@/store/hooks";
 import { cartErrorCode, useAddToCartMutation } from "@/store/services/cart";
 
 /**
@@ -30,18 +32,31 @@ export type AddToBagInput = {
  * Saves it with POST /api/cart/items/ (by SKU); the header badge updates from the answer.
  *   added           "Added to your bag · White · Size M · Qty 2" + a "View bag" link
  *   capped          the stock left was less: "Only 2 left in this size. Your bag has 2."
- *   signed out      "Sign in to add pieces to your bag", then the sign-in page, and back here
+ *   signed out      the piece is kept in this browser (src/lib/cart/guest.ts), "Saved. Sign in and
+ *                   it's in your bag", then the sign-in page and back here; once she is signed in
+ *                   <GuestBagSync /> adds it to her bag on the server
  *   sold out        "This size just sold out."
  */
 export function useAddToBag() {
   const { t, locale } = useTranslation();
   const router = useRouter();
   const [addToCart] = useAddToCartMutation();
+  const { status } = useCustomer();
 
   return useCallback(
     async ({ variant, qty }: AddToBagInput): Promise<boolean> => {
       if (variant.stock <= 0 || qty < 1) return false;
       const amount = Math.min(qty, variant.stock);
+
+      // Signed out: keep it here and sign in (back to this product, same color and size).
+      const saveAndSignIn = () => {
+        addGuestItem(variant.sku, amount);
+        toast.info({ title: t("bag.guest.saved") });
+        const query = router.asPath.split("#")[0].split("?")[1];
+        router.push(authHref(locale, { next: stripLocale(router.asPath) + (query ? `?${query}` : "") }));
+        return false;
+      };
+      if (status === "signedOut") return saveAndSignIn();
 
       try {
         const { item } = await addToCart({ sku: variant.sku, qty: amount }).unwrap();
@@ -67,17 +82,12 @@ export function useAddToBag() {
         return true;
       } catch (error) {
         const code = cartErrorCode(error);
-        if (code === "not_authenticated") {
-          toast.info({ title: t("product.buy.signInToAdd") });
-          // Back to this product (same color and size) after signing in. Sign-in adds the language.
-          const query = router.asPath.split("#")[0].split("?")[1];
-          router.push(authHref(locale, { next: stripLocale(router.asPath) + (query ? `?${query}` : "") }));
-        } else {
-          toast.info({ title: t(code === "out_of_stock" ? "bag.error.outOfStock" : "bag.error.generic") });
-        }
+        // Her session ran out: same as signed out.
+        if (code === "not_authenticated") return saveAndSignIn();
+        toast.info({ title: t(code === "out_of_stock" ? "bag.error.outOfStock" : "bag.error.generic") });
         return false;
       }
     },
-    [addToCart, router, t, locale],
+    [addToCart, router, t, locale, status],
   );
 }

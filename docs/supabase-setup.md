@@ -154,6 +154,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=المفتاح_العام_هنا
    [`supabase/migrations/20261201010000_cart_manage.sql`](../supabase/migrations/20261201010000_cart_manage.sql)
    → **Run** (`get_cart` و`set_cart_qty` و`remove_from_cart`). بيستخدمهم `/api/cart/` و`/api/cart/items/`
    و`/api/cart/count/`.
+   وبعده **New query** والصق
+   [`supabase/migrations/20261202000000_shipping.sql`](../supabase/migrations/20261202000000_shipping.sql)
+   → **Run** (المحافظات الـ 27، جدول `areas` بسعر توصيل لكل منطقة، زرار «شحن مجاني» للمنتج، وربط
+   العنوان بالمنطقة). وبعده شغّل
+   [`supabase/seed_shipping.sql`](../supabase/seed_shipping.sql) (كل مناطق مصر: 380 منطقة في الـ 27 محافظة، **بأسعار مثال**، عدّلها من
+   لوحة التحكم ← **الشحن** `/admin/shipping/`).
 2. **اعمل حسابك**: **Authentication** → **Users** → **Add user** → **Create new user** → اكتب إيميلك
    وكلمة سر قوية، وعلّم على **Auto Confirm User**.
 3. **خلّي حسابك أدمن**: SQL Editor → New query → الصق ده بإيميلك ودوس **Run**:

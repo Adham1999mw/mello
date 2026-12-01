@@ -11,6 +11,7 @@ import {
   useSetCartQtyMutation,
 } from "@/store/services/cart";
 import { useGetStoreSettingsQuery } from "@/store/services/products";
+import DeliverToCard from "@/components/address/DeliverToCard";
 import BagItem from "./BagItem";
 import CheckoutBar, { CheckoutBarSpacer } from "./CheckoutBar";
 import EmptyBag from "./EmptyBag";
@@ -25,16 +26,20 @@ import OrderSummary from "./OrderSummary";
  * From md: pieces on one side, the summary (with Checkout) and the strip on the other, sticky.
  *
  * The bag is per person, so it loads in the browser (useCart); the page itself is static.
- * Checkout is off while a piece is over the stock left or nothing can be bought.
+ * Checkout is off while a piece is over the stock left, nothing can be bought, or there is no
+ * delivery address yet ("Deliver to" card above the summary).
  */
 export default function BagPage() {
   const { t, locale } = useTranslation();
-  const { cart, signedOut, isLoading, isError, refetch } = useCart();
+  const { cart, signedOut, isLoading, isError, isFetching, refetch } = useCart();
   const { data: settings } = useGetStoreSettingsQuery();
-  const [setQty] = useSetCartQtyMutation();
-  const [remove] = useRemoveFromCartMutation();
+  const [setQty, qtyState] = useSetCartQtyMutation();
+  const [remove, removeState] = useRemoveFromCartMutation();
+  // A change is on its way, or the bag is loading again for its new prices and delivery fee
+  // (everything is worked out on the server: GET /api/cart/). Nothing else can change meanwhile.
+  const updating = qtyState.isLoading || removeState.isLoading || isFetching;
 
-  // The bag changes at once; if the server says no, it goes back and this explains why.
+  // If the server says no, this explains why (the bag loads again to show the truth).
   function explain(error: unknown) {
     const code = cartErrorCode(error);
     toast.info({ title: t(code === "out_of_stock" ? "bag.error.outOfStock" : "bag.error.generic") });
@@ -43,7 +48,17 @@ export default function BagPage() {
   const removeLine = (line: CartLine) => remove({ sku: line.sku }).unwrap().catch(explain);
 
   const hasLines = !!cart && cart.lines.length > 0;
-  const checkoutDisabled = !cart || cart.summary.pieces === 0 || cart.lines.some((line) => line.overStock);
+  // The delivery address and its fee as the server worked them out.
+  const deliveryAddress = cart?.delivery.address ?? null;
+  // Checkout needs something to pay for, no piece over the stock, and a delivery address.
+  const checkoutDisabled =
+    !cart ||
+    cart.summary.pieces === 0 ||
+    cart.lines.some((line) => line.overStock) ||
+    !deliveryAddress ||
+    // We don't deliver to its area (any more): she has to pick another one.
+    cart.summary.shipping == null ||
+    updating;
 
   return (
     <>
@@ -88,13 +103,14 @@ export default function BagPage() {
             <ul className="flex flex-col divide-y divide-ink/10 border-b border-ink/10">
               {cart.lines.map((line) => (
                 <li key={line.sku} className="py-6 md:py-8">
-                  <BagItem line={line} onQty={(qty) => changeQty(line, qty)} onRemove={() => removeLine(line)} />
+                  <BagItem line={line} busy={updating} onQty={(qty) => changeQty(line, qty)} onRemove={() => removeLine(line)} />
                 </li>
               ))}
             </ul>
 
             <div className="flex flex-col gap-4 md:sticky md:top-28 md:pt-8">
-              <OrderSummary summary={cart.summary} checkoutDisabled={checkoutDisabled} />
+              <DeliverToCard />
+              <OrderSummary summary={cart.summary} address={deliveryAddress} checkoutDisabled={checkoutDisabled} updating={updating} />
               {settings && <ServiceStrip settings={settings} />}
             </div>
           </div>

@@ -209,6 +209,7 @@ export default function ProductEditor({ id }: { id: number | null }) {
         <div className="grid gap-4 md:grid-cols-2">
           <TextField
             label={t("admin.form.nameAr")}
+            placeholder={t("admin.ph.nameAr")}
             value={form.name_ar}
             onChange={(e) => set({ name_ar: e.target.value })}
             error={Boolean(fieldErrors.name_ar)}
@@ -218,6 +219,7 @@ export default function ProductEditor({ id }: { id: number | null }) {
           />
           <TextField
             label={t("admin.form.nameEn")}
+            placeholder={t("admin.ph.nameEn")}
             value={form.name_en}
             onChange={(e) =>
               set({ name_en: e.target.value, ...(slugTouched ? {} : { slug: slugify(e.target.value) }) })
@@ -229,6 +231,7 @@ export default function ProductEditor({ id }: { id: number | null }) {
           />
           <TextField
             label={t("admin.form.slug")}
+            placeholder={t("admin.ph.slug")}
             value={form.slug}
             onChange={(e) => {
               setSlugTouched(true);
@@ -271,7 +274,15 @@ export default function ProductEditor({ id }: { id: number | null }) {
             label={t("admin.form.active")}
             sx={{ minHeight: 44, m: 0 }}
           />
+          <FormControlLabel
+            control={<Switch checked={form.free_shipping} onChange={(e) => set({ free_shipping: e.target.checked })} />}
+            label={t("admin.form.freeShipping")}
+            sx={{ minHeight: 44, m: 0 }}
+          />
         </div>
+        <Typography variant="caption" color="muted">
+          {t("admin.form.freeShippingHelp")}
+        </Typography>
       </Section>
 
       <Section title={t("admin.specs.title")}>

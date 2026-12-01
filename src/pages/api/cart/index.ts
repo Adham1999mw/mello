@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { buildCart, noStore, sendDbError, sendMethodNotAllowed } from "@/lib/cart/server";
+import { cartOrSendError } from "@/lib/cart/load";
+import { noStore, sendMethodNotAllowed } from "@/lib/cart/server";
 import type { Cart } from "@/lib/cart/types";
 import { createClient } from "@/lib/supabase/server";
 
@@ -9,8 +10,11 @@ import { createClient } from "@/lib/supabase/server";
  *   200: Cart (src/lib/cart/types.ts)
  *     lines     every piece, newest first: name, photo, color, size, unit price, old price,
  *               stock, maxQuantity, available, overStock, lineTotal
- *     summary   { pieces, subtotal, savings, total, currency }  (delivery is added at checkout)
+ *     summary   { pieces, subtotal, savings, itemsTotal, shipping, freeShipping, total, currency }
+ *               shipping: 0 when every piece has free shipping, else her default address's
+ *               area fee; null while there is no address. total = itemsTotal + shipping.
  *     count     all pieces in the bag, same as /api/cart/count/
+ *     delivery  { address }  her default address (names, area, fee), or null
  *   401 not_authenticated
  *
  * Pieces that are no longer available stay in `lines` with available: false and lineTotal 0,
@@ -20,9 +24,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   if (req.method !== "GET") return sendMethodNotAllowed(res, ["GET"]);
 
   const supabase = createClient({ req, res });
-  const { data, error } = await supabase.rpc("get_cart");
-  if (error) return sendDbError(res, "get_cart", error);
-
+  const cart = await cartOrSendError(res, supabase);
+  if (!cart) return;
   noStore(res);
-  return res.status(200).json(buildCart(data ?? []));
+  return res.status(200).json(cart);
 }

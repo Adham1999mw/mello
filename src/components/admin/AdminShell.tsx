@@ -91,6 +91,7 @@ function TopBar({ onSignOut }: { onSignOut: () => void }) {
     { href: "/admin", label: t("admin.products"), active: pathname === "/admin" || pathname === "/admin/product" },
     { href: "/admin/reviews", label: t("admin.reviewsNav"), active: pathname === "/admin/reviews" },
     { href: "/admin/delivery", label: t("admin.deliveryNav"), active: pathname === "/admin/delivery" },
+    { href: "/admin/shipping", label: t("admin.shippingNav"), active: pathname === "/admin/shipping" },
     { href: "/admin/settings", label: t("admin.settingsShort"), active: pathname === "/admin/settings" },
   ];
 

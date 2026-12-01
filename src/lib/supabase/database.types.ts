@@ -140,6 +140,8 @@ export type Database = {
           model_size_code: string | null;
           delivery_note_ar: string | null;
           delivery_note_en: string | null;
+          // Added by 20261202000000_shipping.sql
+          free_shipping: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -169,6 +171,7 @@ export type Database = {
           model_size_code?: string | null;
           delivery_note_ar?: string | null;
           delivery_note_en?: string | null;
+          free_shipping?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -308,6 +311,8 @@ export type Database = {
           apartment: string | null;
           landmark: string | null;
           is_default: boolean;
+          // Added by 20261202000000_shipping.sql
+          area_id: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -324,6 +329,7 @@ export type Database = {
           apartment?: string | null;
           landmark?: string | null;
           is_default?: boolean;
+          area_id?: number | null;
         };
         Update: {
           label?: string | null;
@@ -337,8 +343,48 @@ export type Database = {
           apartment?: string | null;
           landmark?: string | null;
           is_default?: boolean;
+          area_id?: number | null;
         };
         Relationships: [];
+      };
+      // Added by 20261202000000_shipping.sql
+      governorates: {
+        Row: { id: number; code: string; name_en: string; name_ar: string; sort_order: number; is_active: boolean };
+        Insert: { id?: never; code: string; name_en: string; name_ar: string; sort_order?: number; is_active?: boolean };
+        Update: { name_en?: string; name_ar?: string; sort_order?: number; is_active?: boolean };
+        Relationships: [];
+      };
+      areas: {
+        Row: {
+          id: number;
+          governorate_id: number;
+          name_en: string;
+          name_ar: string;
+          shipping_fee: number;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: never;
+          governorate_id: number;
+          name_en: string;
+          name_ar: string;
+          shipping_fee?: number;
+          is_active?: boolean;
+          sort_order?: number;
+        };
+        Update: Partial<Database["public"]["Tables"]["areas"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "areas_governorate_id_fkey";
+            columns: ["governorate_id"];
+            isOneToOne: false;
+            referencedRelation: "governorates";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       // Added by 20261128000000_product_specs.sql: exactly one row (id = true).
       // Added by 20261201000000_cart.sql. Customers insert/update only through add_to_cart().
@@ -582,6 +628,7 @@ export type Database = {
           compare_at_price: number | null;
           stock: number;
           available: boolean;
+          free_shipping: boolean;
           added_at: string;
         }[];
       };
@@ -598,6 +645,43 @@ export type Database = {
       remove_from_cart: {
         Args: { variant_sku: string };
         Returns: number;
+      };
+      // Added by 20261202000000_shipping.sql
+      my_addresses: {
+        Args: { only_default?: boolean };
+        Returns: {
+          id: number;
+          label: string | null;
+          recipient_name: string;
+          phone: string;
+          governorate: string;
+          governorate_name_en: string | null;
+          governorate_name_ar: string | null;
+          area_id: number | null;
+          city: string;
+          area_name_en: string | null;
+          area_name_ar: string | null;
+          shipping_fee: number | null;
+          street: string;
+          building: string | null;
+          floor: string | null;
+          apartment: string | null;
+          landmark: string | null;
+          is_default: boolean;
+          created_at: string;
+        }[];
+      };
+      save_address: {
+        Args: { address_id: number | null; payload: Json; make_default?: boolean };
+        Returns: number;
+      };
+      set_default_address: {
+        Args: { address_id: number };
+        Returns: undefined;
+      };
+      delete_address: {
+        Args: { address_id: number };
+        Returns: undefined;
       };
     };
     Enums: { [_ in never]: never };

@@ -60,7 +60,7 @@ export default function ProductPage({
 
   const addToBag = useAddToBag();
   function handleAdd() {
-    if (variant) void addToBag({ variant, qty });
+    if (variant) return addToBag({ variant, qty });
   }
 
   return (

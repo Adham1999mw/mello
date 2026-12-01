@@ -1,4 +1,4 @@
-import type { Cart, CartLine } from "./types";
+import type { Cart, CartDelivery, CartLine } from "./types";
 
 // Bag maths, shared by the API (src/lib/cart/server.ts) and the browser (the instant update
 // after − / + / Remove in src/store/services/cart.ts), so both always agree.
@@ -24,31 +24,45 @@ export function withQuantity<L extends Omit<CartLine, "overStock" | "lineTotal">
   };
 }
 
-/** The whole bag (summary and count) from its lines. */
-export function summarize(lines: CartLine[]): Cart {
+/**
+ * The whole bag (summary and count) from its lines and where it goes.
+ * Delivery: free only when EVERY piece that counts has free shipping; otherwise the fee of the
+ * default address's area (unknown = null while there is no address or area).
+ */
+export function summarize(lines: CartLine[], delivery: CartDelivery = { address: null }): Cart {
   let pieces = 0;
   let count = 0;
   let subtotal = 0;
-  let total = 0;
+  let items = 0;
+  let allFree = true;
 
   for (const line of lines) {
     const qty = countedQty(line);
     const price = toPiastres(line.unitPrice);
     count += line.quantity;
     pieces += qty;
-    total += price * qty;
+    items += price * qty;
     subtotal += (line.unitCompareAtPrice == null ? price : toPiastres(line.unitCompareAtPrice)) * qty;
+    if (qty > 0 && !line.freeShipping) allFree = false;
   }
+
+  const freeShipping = pieces > 0 && allFree;
+  const fee = delivery.address?.shipping_fee;
+  const shipping = pieces === 0 ? null : freeShipping ? 0 : fee == null ? null : toPiastres(fee);
 
   return {
     lines,
     summary: {
       pieces,
       subtotal: toEgp(subtotal),
-      savings: toEgp(subtotal - total),
-      total: toEgp(total),
+      savings: toEgp(subtotal - items),
+      itemsTotal: toEgp(items),
+      shipping: shipping == null ? null : toEgp(shipping),
+      freeShipping,
+      total: toEgp(items + (shipping ?? 0)),
       currency: "EGP",
     },
     count,
+    delivery,
   };
 }

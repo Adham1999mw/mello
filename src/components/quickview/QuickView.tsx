@@ -81,7 +81,7 @@ function QuickViewBody({
   const addToBag = useAddToBag();
   // Added: close so she's back where she was (the toast says it's in the bag).
   function handleAdd() {
-    if (variant) addToBag({ variant, qty }).then((added) => added && onDone());
+    if (variant) return addToBag({ variant, qty }).then((added) => added && onDone());
   }
   const fullHref = localePath(locale, productPath(product.slug, color ?? undefined));
 

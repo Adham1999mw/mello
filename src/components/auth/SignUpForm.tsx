@@ -128,6 +128,7 @@ export default function SignUpForm({ onSwitchToSignIn, onStageChange }: SignUpFo
           <TextField
             {...field}
             label={t("auth.fields.name")}
+            placeholder={t("auth.fields.namePlaceholder")}
             autoComplete="name"
             autoCapitalize="words"
             enterKeyHint="next"
@@ -187,6 +188,7 @@ export default function SignUpForm({ onSwitchToSignIn, onStageChange }: SignUpFo
             <PasswordField
               {...field}
               label={t("auth.fields.password")}
+              placeholder={t("auth.fields.newPasswordPlaceholder")}
               autoComplete="new-password"
               enterKeyHint="done"
               error={fieldState.error?.message}

@@ -29,6 +29,7 @@ export default function LoginForm({ onSubmit }: { onSubmit: (email: string, pass
       {failed && <Alert severity="error">{t("admin.login.failed")}</Alert>}
       <TextField
         label={t("admin.login.email")}
+        placeholder={t("auth.fields.emailPlaceholder")}
         type="email"
         autoComplete="username"
         value={email}
@@ -39,6 +40,7 @@ export default function LoginForm({ onSubmit }: { onSubmit: (email: string, pass
       />
       <TextField
         label={t("admin.login.password")}
+        placeholder={t("admin.ph.password")}
         type="password"
         autoComplete="current-password"
         value={password}

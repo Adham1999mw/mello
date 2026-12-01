@@ -149,8 +149,8 @@ export default function VariantsEditor({ slug, colors, sizes, variants, onChange
               {t("admin.form.fillAll")}
             </Typography>
             <div className="grid grid-cols-2 gap-3 md:flex-1">
-              <NumberField label={t("admin.form.fillPrice")} value={fillPrice} onChange={setFillPrice} decimal />
-              <NumberField label={t("admin.form.fillStock")} value={fillStock} onChange={setFillStock} />
+              <NumberField label={t("admin.form.fillPrice")} placeholder={t("admin.ph.price")} value={fillPrice} onChange={setFillPrice} decimal />
+              <NumberField label={t("admin.form.fillStock")} placeholder={t("admin.ph.stock")} value={fillStock} onChange={setFillStock} />
             </div>
             <Button variant="outline" onClick={applyToAll} disabled={fillPrice === "" && fillStock === ""}>
               {t("admin.form.apply")}
@@ -182,6 +182,7 @@ export default function VariantsEditor({ slug, colors, sizes, variants, onChange
                         </span>
                         <NumberField
                           label={t("admin.form.price")}
+                          placeholder={t("admin.ph.price")}
                           value={v.price}
                           onChange={(price) => update(key, { price })}
                           error={err.price}
@@ -189,11 +190,13 @@ export default function VariantsEditor({ slug, colors, sizes, variants, onChange
                         />
                         <NumberField
                           label={t("admin.form.stock")}
+                          placeholder={t("admin.ph.stock")}
                           value={v.stock}
                           onChange={(stock) => update(key, { stock })}
                         />
                         <NumberField
                           label={t("admin.form.compareAt")}
+                          placeholder={t("admin.ph.compareAt")}
                           value={v.compare_at_price}
                           onChange={(compare_at_price) => update(key, { compare_at_price })}
                           error={err.compare}
@@ -201,6 +204,7 @@ export default function VariantsEditor({ slug, colors, sizes, variants, onChange
                         />
                         <TextField
                           label={t("admin.form.sku")}
+                          placeholder={t("admin.ph.sku")}
                           value={v.sku}
                           onChange={(e) => update(key, { sku: e.target.value })}
                           error={Boolean(err.sku)}
@@ -246,10 +250,12 @@ function NumberField(props: {
   onChange: (value: string) => void;
   error?: string;
   decimal?: boolean;
+  placeholder?: string;
 }) {
   return (
     <TextField
       label={props.label}
+      placeholder={props.placeholder}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value.replace(props.decimal ? /[^\d.]/g : /\D/g, ""))}
       error={Boolean(props.error)}

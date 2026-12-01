@@ -37,6 +37,8 @@ export type ProductForm = {
   is_active: boolean;
   /** Shown in the homepage lookbook. */
   is_featured: boolean;
+  /** Ships for free. An order's delivery is free only when every piece in it is. */
+  free_shipping: boolean;
   /** The special lookbook image: Storage path or full URL, or null to use the cover photo. */
   feature_image_url: string | null;
   feature_image_alt_ar: string;
@@ -109,6 +111,7 @@ export const emptyProduct = (): ProductForm => ({
   description_en: "",
   is_active: true,
   is_featured: false,
+  free_shipping: false,
   feature_image_url: null,
   feature_image_alt_ar: "",
   feature_image_alt_en: "",
@@ -193,6 +196,7 @@ export async function getAdminProduct(id: number): Promise<ProductForm | null> {
     description_en: data.description_en ?? "",
     is_active: data.is_active,
     is_featured: data.is_featured,
+    free_shipping: data.free_shipping ?? false,
     feature_image_url: data.feature_image_url,
     feature_image_alt_ar: data.feature_image_alt_ar ?? "",
     feature_image_alt_en: data.feature_image_alt_en ?? "",
@@ -247,6 +251,7 @@ export async function saveProduct(form: ProductForm, removedImages: string[] = [
     description_en: form.description_en.trim(),
     is_active: form.is_active,
     is_featured: form.is_featured,
+    free_shipping: form.free_shipping,
     feature_image_url: form.feature_image_url,
     feature_image_alt_ar: form.feature_image_alt_ar.trim(),
     feature_image_alt_en: form.feature_image_alt_en.trim(),
@@ -468,4 +473,57 @@ export function errorKey(error: unknown):
   if (e.code === "23514" || e.code === "22P02" || e.code === "23502") return "invalid";
   if (/fetch|network/i.test(e.message ?? "")) return "network";
   return "unknown";
+}
+
+// ---------- Shipping: governorates, areas and their delivery fees ----------
+// Admins see every governorate and area (also the turned-off ones). Customers see only active
+// ones, through /api/locations/. Fees are EGP.
+
+export type AdminArea = Tables<"areas">;
+export type AdminGovernorate = Tables<"governorates"> & { areas: AdminArea[] };
+export type AreaInput = Pick<AdminArea, "governorate_id" | "name_en" | "name_ar" | "shipping_fee" | "is_active"> & { id?: number };
+
+export async function listShippingZones(): Promise<AdminGovernorate[]> {
+  const { data, error } = await supabase()
+    .from("governorates")
+    .select("*, areas ( * )")
+    .order("sort_order")
+    .order("sort_order", { referencedTable: "areas" })
+    .order("name_en", { referencedTable: "areas" });
+  if (error) throw error;
+  return (data ?? []).map((g) => ({ ...g, areas: (g.areas ?? []).map((a) => ({ ...a, shipping_fee: Number(a.shipping_fee) })) }));
+}
+
+/** Adds an area (no id) or changes one. Returns the saved row. */
+export async function saveArea(area: AreaInput): Promise<AdminArea> {
+  const row = {
+    governorate_id: area.governorate_id,
+    name_en: area.name_en.trim(),
+    name_ar: area.name_ar.trim(),
+    shipping_fee: area.shipping_fee,
+    is_active: area.is_active,
+  };
+  const query = area.id
+    ? supabase().from("areas").update(row).eq("id", area.id).select().single()
+    : supabase().from("areas").insert(row).select().single();
+  const { data, error } = await query;
+  if (error) throw error;
+  return { ...data, shipping_fee: Number(data.shipping_fee) };
+}
+
+export async function deleteArea(id: number) {
+  const { error } = await supabase().from("areas").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Turns delivery to a whole governorate on or off (its areas keep their fees). */
+export async function setGovernorateActive(id: number, isActive: boolean) {
+  const { error } = await supabase().from("governorates").update({ is_active: isActive }).eq("id", id);
+  if (error) throw error;
+}
+
+/** One fee for every area of a governorate. */
+export async function setGovernorateFee(governorateId: number, fee: number) {
+  const { error } = await supabase().from("areas").update({ shipping_fee: fee }).eq("governorate_id", governorateId);
+  if (error) throw error;
 }

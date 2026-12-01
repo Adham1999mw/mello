@@ -62,7 +62,7 @@ export default function TextField({
   const invalid = Boolean(error) || Boolean(invalidProp);
 
   return (
-    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2", className)}>
+    <div className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2", className)}>
       <label htmlFor={inputId} className="flex justify-between gap-2 text-sm font-medium text-ink">
         <span>{label}</span>
         {optional && <span className="font-normal text-ink-muted">{t("auth.fields.optional")}</span>}

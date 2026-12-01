@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button, QuantityStepper, Typography, cn } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
 import { LOW_STOCK } from "@/lib/catalog/products";
@@ -20,11 +21,23 @@ export default function PurchaseRow({
   /** Stock of the picked size. 0 = sold out. */
   max: number;
   onQty: (qty: number) => void;
-  onAdd: () => void;
+  /** Return the save's promise: the button shows "Adding…" until it settles. */
+  onAdd: () => Promise<unknown> | void;
   className?: string;
 }) {
   const { t, locale } = useTranslation();
+  const [adding, setAdding] = useState(false);
   const soldOut = max <= 0;
+
+  async function add() {
+    if (adding) return;
+    setAdding(true);
+    try {
+      await onAdd();
+    } finally {
+      setAdding(false);
+    }
+  }
   const low = !soldOut && max <= LOW_STOCK;
   const atMax = !soldOut && max > 1 && qty >= max;
   const hint = low
@@ -40,12 +53,12 @@ export default function PurchaseRow({
           value={soldOut ? 1 : qty}
           max={Math.max(1, max)}
           onChange={onQty}
-          disabled={soldOut}
+          disabled={soldOut || adding}
           format={(n) => formatNumber(n, locale)}
           labels={{ group: t("product.buy.qty"), decrease: t("product.buy.dec"), increase: t("product.buy.inc") }}
         />
-        <Button shape="field" fullWidth disabled={soldOut} onClick={onAdd} startIcon={soldOut ? undefined : <BagIcon />}>
-          {soldOut ? t("product.buy.soldOut") : t("product.buy.add")}
+        <Button shape="field" fullWidth disabled={soldOut} loading={adding} onClick={add} startIcon={soldOut ? undefined : <BagIcon />}>
+          {soldOut ? t("product.buy.soldOut") : adding ? t("product.buy.adding") : t("product.buy.add")}
         </Button>
       </div>
       {hint && (

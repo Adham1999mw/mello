@@ -127,7 +127,7 @@ export default function DrawerBag({
               {t("bag.summary.subtotal")}
             </Typography>
             <Typography variant="priceDisplay" as="span" color="ink">
-              {formatPrice(cart!.summary.total, locale)}
+              {formatPrice(cart!.summary.itemsTotal, locale)}
             </Typography>
           </div>
 

@@ -5,6 +5,8 @@ import { Button, IconButton, Typography, cn } from "@/components/ui";
 import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
 import { signOut } from "@/lib/auth";
+import { useAddresses } from "@/store/services/addresses";
+import { formatNumber } from "@/components/product/formatPrice";
 import SignOutDialog from "./SignOutDialog";
 import { displayPhone, initials, memberSince, useAccount } from "./useAccount";
 
@@ -15,7 +17,7 @@ import { displayPhone, initials, memberSince, useAccount } from "./useAccount";
 //
 //   <AccountLayout page="details">...form...</AccountLayout>
 
-export type AccountPageId = "overview" | "details";
+export type AccountPageId = "overview" | "details" | "addresses";
 
 type AccountLayoutProps = { page: AccountPageId; children: ReactNode };
 
@@ -108,6 +110,7 @@ function AccountMenu({ page }: { page: AccountPageId }) {
   const { profile } = useAccount();
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const { addresses } = useAddresses();
 
   async function handleSignOut() {
     // Leave the page first, so the account page doesn't send her to sign in when the session ends.
@@ -137,6 +140,13 @@ function AccountMenu({ page }: { page: AccountPageId }) {
       </MenuGroup>
 
       <MenuGroup title={t("account.menu.shopping")}>
+        <MenuRow
+          href="/account/addresses"
+          icon={<PinIcon />}
+          label={t("account.menu.addresses")}
+          sub={addresses.length ? t("account.menu.addressesCount", { count: formatNumber(addresses.length, locale) }) : t("account.menu.addressesNone")}
+          active={page === "addresses"}
+        />
         {/* Orders come with checkout: shown now so the menu doesn't change shape later. */}
         <MenuRow icon={<BagIcon />} label={t("account.menu.orders")} sub={t("account.menu.ordersSub")} soon={t("account.menu.soon")} />
       </MenuGroup>
@@ -338,3 +348,12 @@ const BackIcon = () => (
     <path d="M19 12H5M11 6l-6 6 6 6" />
   </Icon>
 );
+
+function PinIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" strokeLinejoin="round" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  );
+}

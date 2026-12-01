@@ -24,29 +24,31 @@ type Field = {
   key: string;
   label: MessageKey;
   kind: "text" | "ltr" | "number" | "color" | "switch" | "parent";
+  /** Example value shown in the empty field. */
+  ph?: MessageKey;
 };
 
 const FIELDS: Record<OptionTable, Field[]> = {
   categories: [
-    { key: "name_ar", label: "admin.options.nameAr", kind: "text" },
-    { key: "name_en", label: "admin.options.nameEn", kind: "ltr" },
-    { key: "slug", label: "admin.options.slug", kind: "ltr" },
+    { key: "name_ar", label: "admin.options.nameAr", kind: "text", ph: "admin.ph.catNameAr" },
+    { key: "name_en", label: "admin.options.nameEn", kind: "ltr", ph: "admin.ph.catNameEn" },
+    { key: "slug", label: "admin.options.slug", kind: "ltr", ph: "admin.ph.catSlug" },
     { key: "parent_id", label: "admin.options.parent", kind: "parent" },
-    { key: "sort_order", label: "admin.options.order", kind: "number" },
+    { key: "sort_order", label: "admin.options.order", kind: "number", ph: "admin.ph.order" },
     { key: "is_active", label: "admin.options.active", kind: "switch" },
   ],
   colors: [
-    { key: "name_ar", label: "admin.options.nameAr", kind: "text" },
-    { key: "name_en", label: "admin.options.nameEn", kind: "ltr" },
-    { key: "slug", label: "admin.options.slug", kind: "ltr" },
-    { key: "hex", label: "admin.options.hex", kind: "color" },
-    { key: "sort_order", label: "admin.options.order", kind: "number" },
+    { key: "name_ar", label: "admin.options.nameAr", kind: "text", ph: "admin.ph.colorNameAr" },
+    { key: "name_en", label: "admin.options.nameEn", kind: "ltr", ph: "admin.ph.colorNameEn" },
+    { key: "slug", label: "admin.options.slug", kind: "ltr", ph: "admin.ph.colorSlug" },
+    { key: "hex", label: "admin.options.hex", kind: "color", ph: "admin.ph.colorHex" },
+    { key: "sort_order", label: "admin.options.order", kind: "number", ph: "admin.ph.order" },
   ],
   sizes: [
-    { key: "code", label: "admin.options.code", kind: "ltr" },
-    { key: "name_ar", label: "admin.options.nameAr", kind: "text" },
-    { key: "name_en", label: "admin.options.nameEn", kind: "ltr" },
-    { key: "sort_order", label: "admin.options.order", kind: "number" },
+    { key: "code", label: "admin.options.code", kind: "ltr", ph: "admin.ph.sizeCode" },
+    { key: "name_ar", label: "admin.options.nameAr", kind: "text", ph: "admin.ph.sizeNameAr" },
+    { key: "name_en", label: "admin.options.nameEn", kind: "ltr", ph: "admin.ph.sizeNameEn" },
+    { key: "sort_order", label: "admin.options.order", kind: "number", ph: "admin.ph.order" },
   ],
 };
 
@@ -180,6 +182,7 @@ function OptionCard(props: {
         {FIELDS[props.table].map((field) => {
           const value = row[field.key];
           const label = t(field.label);
+          const placeholder = field.ph ? t(field.ph) : undefined;
           switch (field.kind) {
             case "switch":
               return (
@@ -219,6 +222,7 @@ function OptionCard(props: {
                   />
                   <TextField
                     label={label}
+                    placeholder={placeholder}
                     value={String(value)}
                     onChange={(e) => set(field.key, e.target.value)}
                     slotProps={{ htmlInput: { dir: "ltr" } }}
@@ -231,6 +235,7 @@ function OptionCard(props: {
                 <TextField
                   key={field.key}
                   label={label}
+                  placeholder={placeholder}
                   value={String(value ?? 0)}
                   onChange={(e) => set(field.key, Number(e.target.value.replace(/\D/g, "")) || 0)}
                   slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
@@ -241,6 +246,7 @@ function OptionCard(props: {
                 <TextField
                   key={field.key}
                   label={label}
+                  placeholder={placeholder}
                   value={String(value ?? "")}
                   onChange={(e) => set(field.key, e.target.value)}
                   required

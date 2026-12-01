@@ -124,6 +124,7 @@ export default function ResetPasswordPage() {
               <PasswordField
                 {...field}
                 label={t("auth.fields.newPassword")}
+                placeholder={t("auth.fields.newPasswordPlaceholder")}
                 autoComplete="new-password"
                 enterKeyHint="next"
                 error={fieldState.error?.message}
@@ -139,6 +140,7 @@ export default function ResetPasswordPage() {
             <PasswordField
               {...field}
               label={t("auth.fields.confirmPassword")}
+              placeholder={t("auth.fields.confirmPasswordPlaceholder")}
               autoComplete="new-password"
               enterKeyHint="done"
               error={fieldState.error?.message}

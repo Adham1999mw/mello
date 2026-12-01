@@ -91,6 +91,7 @@ export default function ImagesEditor({ images, colors, onChange, onRemove }: Pro
               <TextField
                 size="small"
                 label={locale === "en" ? t("admin.form.altEn") : t("admin.form.altAr")}
+                placeholder={t("admin.ph.alt")}
                 value={locale === "en" ? img.alt_en : img.alt_ar}
                 onChange={(e) => update(index, locale === "en" ? { alt_en: e.target.value } : { alt_ar: e.target.value })}
               />

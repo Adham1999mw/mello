@@ -49,6 +49,7 @@ export default function SpecsEditor({
       <div className="grid gap-4 md:grid-cols-2">
         <TextField
           label={t("admin.specs.fabricAr")}
+          placeholder={t("admin.ph.fabricAr")}
           value={specs.fabric_ar}
           onChange={(e) => set({ fabric_ar: e.target.value })}
           helperText={t("admin.specs.fabricHelp")}
@@ -56,12 +57,14 @@ export default function SpecsEditor({
         />
         <TextField
           label={t("admin.specs.fabricEn")}
+          placeholder={t("admin.ph.fabricEn")}
           value={specs.fabric_en}
           onChange={(e) => set({ fabric_en: e.target.value })}
           slotProps={{ htmlInput: { dir: "ltr" } }}
         />
         <TextField
           label={t("admin.specs.weight")}
+          placeholder={t("admin.ph.weight")}
           value={specs.fabric_weight_gsm}
           onChange={(e) => set({ fabric_weight_gsm: digits(e.target.value) })}
           error={Boolean(errors.fabric_weight_gsm)}
@@ -71,12 +74,14 @@ export default function SpecsEditor({
         <div className="hidden md:block" />
         <TextField
           label={t("admin.specs.originAr")}
+          placeholder={t("admin.ph.originAr")}
           value={specs.origin_ar}
           onChange={(e) => set({ origin_ar: e.target.value })}
           slotProps={{ htmlInput: { dir: "rtl" } }}
         />
         <TextField
           label={t("admin.specs.originEn")}
+          placeholder={t("admin.ph.originEn")}
           value={specs.origin_en}
           onChange={(e) => set({ origin_en: e.target.value })}
           slotProps={{ htmlInput: { dir: "ltr" } }}
@@ -98,6 +103,7 @@ export default function SpecsEditor({
       <div className="grid gap-4 md:grid-cols-2">
         <TextField
           label={t("admin.specs.modelHeight")}
+          placeholder={t("admin.ph.modelHeight")}
           value={specs.model_height_cm}
           onChange={(e) => set({ model_height_cm: digits(e.target.value) })}
           error={Boolean(errors.model_height_cm)}

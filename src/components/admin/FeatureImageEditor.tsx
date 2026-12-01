@@ -126,6 +126,7 @@ export default function FeatureImageEditor({ value, onChange, onRemove, coverUrl
               </div>
               <TextField
                 label={locale === "en" ? t("admin.form.altEn") : t("admin.form.altAr")}
+                placeholder={t("admin.ph.alt")}
                 value={locale === "en" ? value.feature_image_alt_en : value.feature_image_alt_ar}
                 onChange={(e) =>
                   onChange(
