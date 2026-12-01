@@ -17,6 +17,7 @@ import ProductHead from "./ProductHead";
 import ProductOptions from "./ProductOptions";
 import PurchaseRow from "./PurchaseRow";
 import ServiceStrip from "./ServiceStrip";
+import ShareButton from "./ShareButton";
 import { useProductPicker } from "./useProductPicker";
 
 /**
@@ -113,7 +114,13 @@ export default function ProductPage({
         </ProductGallery>
 
         <div className="flex flex-col gap-4 px-4 pt-3 pb-5 md:sticky md:top-28 md:gap-[26px] md:px-0 md:pt-1.5 md:pb-7">
-          <ProductHead name={name} category={category} price={price} stats={stats} />
+          <ProductHead
+            name={name}
+            category={category}
+            price={price}
+            stats={stats}
+            action={<ShareButton slug={product.slug} name={name} color={color} />}
+          />
           <hr className="border-ink/10" />
           <ProductOptions product={product} color={color} size={size} onColor={pickColor} onSize={pickSize} />
           {/* From md: in the buy box. On phones it sits in the bar at the bottom (below). */}

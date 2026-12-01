@@ -398,6 +398,14 @@ const ar: Messages = {
       lowLabel: "{name}، باقي {count} بس",
       model: "العارضة طولها {height} سم ولابسة {size}.",
     },
+    share: {
+      button: "مشاركة",
+      title: "شاركي القطعة دي",
+      text: "شوفي {name} من نيدل",
+      email: "البريد الإلكتروني",
+      copy: "نسخ الرابط",
+      copied: "تم نسخ الرابط",
+    },
     head: {
       reviews: "{count} تقييم",
       reviewsOne: "تقييم واحد",

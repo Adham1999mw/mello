@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DiscountBadge, Typography, cn, typography } from "@/components/ui";
 import { useTranslation } from "@/i18n/useTranslation";
 import type { ReviewStats } from "@/lib/catalog/types";
@@ -39,12 +40,15 @@ export default function ProductHead({
   price,
   stats,
   nameAs = "h1",
+  action,
 }: {
   name: string;
   category: string | null;
   price: PriceInfo;
   stats: ReviewStats;
   nameAs?: "h1" | "h2";
+  /** A small button beside the name (Share on the product page). */
+  action?: ReactNode;
 }) {
   const { t, locale } = useTranslation();
   const count = stats.review_count;
@@ -59,9 +63,13 @@ export default function ProductHead({
           {category}
         </Typography>
       )}
-      <Typography variant="h1" as={nameAs} color="burgundy" className="text-balance">
-        {name}
-      </Typography>
+      {/* The name, and the action pinned to the end of its first line (it never squeezes the name). */}
+      <div className="flex items-start justify-between gap-3">
+        <Typography variant="h1" as={nameAs} color="burgundy" className="min-w-0 text-balance">
+          {name}
+        </Typography>
+        {action && <div className="-mt-1 shrink-0 md:mt-0">{action}</div>}
+      </div>
 
       {count > 0 ? (
         // Slides down to the reviews further down the page (section id="reviews").

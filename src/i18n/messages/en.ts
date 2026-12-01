@@ -398,6 +398,14 @@ const en = {
       lowLabel: "{name}, only {count} left",
       model: "The model is {height} cm and wears {size}.",
     },
+    share: {
+      button: "Share",
+      title: "Share this piece",
+      text: "Look at {name} from Needle",
+      email: "Email",
+      copy: "Copy link",
+      copied: "Link copied",
+    },
     head: {
       reviews: "{count} reviews",
       reviewsOne: "1 review",
