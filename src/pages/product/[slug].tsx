@@ -44,13 +44,23 @@ export const getServerSideProps: GetServerSideProps<Props, Params> = async ({ pa
   const locale = toLocale(routeLocale);
 
   // All requests at once. Stats only count approved reviews.
+  // Only the product itself is required. Reviews and delivery info are extras: if one fails
+  // (e.g. a Supabase migration not run on the live database yet), the page still opens without
+  // it, and the reason is written to the server log (Vercel → Logs) instead of a 500.
   const supabase = createAnonClient();
   const emptyReviews: ReviewPage = { items: [], total: 0, page: 1, pageSize: 3, pageCount: 1 };
+  const emptyStats: ReviewStats = { review_count: 0, avg_rating: 0, counts: [0, 0, 0, 0, 0], verified_count: 0 };
+  const warn = (what: string) => (error: unknown) => {
+    console.error(`[product/${slug}] ${what} failed, showing the page without it:`, error);
+  };
   const [product, stats, reviews, settings] = await Promise.all([
-    getProductBySlug(slug, supabase),
-    getReviewStats(slug, supabase),
-    listReviews({ slug, sort: "newest", page: 1 }, supabase).catch(() => emptyReviews),
-    getStoreSettings(supabase).catch(() => null),
+    getProductBySlug(slug, supabase).catch((error: unknown) => {
+      console.error(`[product/${slug}] loading the product failed:`, error);
+      throw error;
+    }),
+    getReviewStats(slug, supabase).catch((e) => (warn("review stats")(e), emptyStats)),
+    listReviews({ slug, sort: "newest", page: 1 }, supabase).catch((e) => (warn("reviews")(e), emptyReviews)),
+    getStoreSettings(supabase).catch((e) => (warn("store settings")(e), null)),
   ]);
   if (!product) {
     res.statusCode = 404;
