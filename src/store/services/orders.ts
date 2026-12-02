@@ -10,6 +10,8 @@ import { api } from "./api";
  *   const order = await placeOrder({ notes }).unwrap();     // { number: "N-10001", total, ... }
  *   const { order } = useOrder("N-10001");                  // "Order placed", the order page
  *   const { orders } = useMyOrders();                       // "My orders"
+ *   const [cancelOrder] = useCancelOrderMutation();          // only while order.canCancel
+ *   await cancelOrder({ number: "N-10001" }).unwrap();
  *
  * Placing an order empties the ordered pieces from her bag, so the bag and its count load again.
  */
@@ -42,10 +44,21 @@ export const ordersApi = api.injectEndpoints({
       transformResponse: (res: { orders: OrderListItem[] }) => res.orders,
       providesTags: [{ type: "Order", id: "LIST" }],
     }),
+
+    /** She cancels her order (only while order.canCancel). Returns the order, now cancelled. */
+    cancelOrder: build.mutation<Order, { number: string }>({
+      query: ({ number }) => ({ url: `orders/${encodeURIComponent(number)}/cancel/`, method: "POST" }),
+      transformResponse: (res: { order: Order }) => res.order,
+      // Also on failure (409 not_cancellable: the store confirmed it meanwhile): show it as it is now.
+      invalidatesTags: (_r, _e, { number }) => [
+        { type: "Order", id: number },
+        { type: "Order", id: "LIST" },
+      ],
+    }),
   }),
 });
 
-export const { usePlaceOrderMutation, useGetOrderQuery, useListOrdersQuery } = ordersApi;
+export const { usePlaceOrderMutation, useGetOrderQuery, useListOrdersQuery, useCancelOrderMutation } = ordersApi;
 
 /** Her orders, newest first. `orders` is null while loading or signed out. */
 export function useMyOrders() {

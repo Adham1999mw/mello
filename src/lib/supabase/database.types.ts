@@ -394,6 +394,8 @@ export type Database = {
           shipped_at: string | null;
           delivered_at: string | null;
           cancelled_at: string | null;
+          // Added by 20261208000000_customer_orders.sql
+          cancelled_by: "customer" | "store" | null;
           // Added by 20261205000000_order_calls.sql
           call_status: OrderCallStatus;
           // Added by 20261207000000_promo_codes.sql
@@ -818,6 +820,10 @@ export type Database = {
       };
       place_order: {
         Args: { notes?: string | null };
+        Returns: string;
+      };
+      cancel_my_order: {
+        Args: { order_number: string };
         Returns: string;
       };
       cart_count: {

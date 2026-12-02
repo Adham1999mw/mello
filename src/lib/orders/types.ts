@@ -11,6 +11,7 @@ export type OrderErrorCode =
   | "promo_invalid"
   | "invalid_notes"
   | "not_found"
+  | "not_cancellable"
   | "server_error";
 
 export type OrderLine = {
@@ -41,6 +42,10 @@ export type Order = {
   number: string;
   status: OrderStatus;
   timeline: OrderTimeline;
+  /** Who cancelled it: she did (on the site, or asked on the phone) or the store. Null unless cancelled. */
+  cancelledBy: "customer" | "store" | null;
+  /** She can still cancel it herself (POST /api/orders/:number/cancel/): only before the store confirms it. */
+  canCancel: boolean;
   /** The last call from the store about this order (for the customer's order page). */
   call: {
     status: "not_called" | "confirmed" | "no_answer" | "call_later" | "wrong_number" | "customer_cancelled";
@@ -85,6 +90,8 @@ export type OrderListItem = {
   number: string;
   status: OrderStatus;
   timeline: OrderTimeline;
+  cancelledBy: "customer" | "store" | null;
+  canCancel: boolean;
   pieces: number;
   total: number;
   arrives: { from: string; to: string } | null;

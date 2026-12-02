@@ -19,6 +19,7 @@ const STATUS: Record<OrderErrorCode, number> = {
   promo_invalid: 409,
   invalid_notes: 400,
   not_found: 404,
+  not_cancellable: 409,
   server_error: 500,
 };
 
@@ -27,8 +28,17 @@ export function sendOrderError(res: NextApiResponse, code: OrderErrorCode) {
   res.status(STATUS[code]).json({ error: code });
 }
 
-/** The messages place_order() raises (supabase/migrations/20261203000000_orders.sql). */
-const DB_ERRORS = new Set<OrderErrorCode>(["not_authenticated", "no_address", "invalid_area", "empty_bag", "over_stock", "promo_invalid"]);
+/** The messages place_order() and cancel_my_order() raise (supabase/migrations/). */
+const DB_ERRORS = new Set<OrderErrorCode>([
+  "not_authenticated",
+  "no_address",
+  "invalid_area",
+  "empty_bag",
+  "over_stock",
+  "promo_invalid",
+  "not_found",
+  "not_cancellable",
+]);
 
 export function sendOrderDbError(res: NextApiResponse, fn: string, error: { message?: string; code?: string }) {
   const msg = error.message as OrderErrorCode | undefined;
@@ -54,11 +64,21 @@ function toTimeline(row: Pick<OrderRow, "created_at" | "confirmed_at" | "shipped
   };
 }
 
+/** Who cancelled (orders.cancelled_by, 20261208000000_customer_orders.sql) and whether she still can. */
+function cancelFields(row: Pick<OrderRow, "status" | "cancelled_by">) {
+  return {
+    cancelledBy: row.status === "cancelled" ? (row.cancelled_by ?? "store") : null,
+    // The same rule as cancel_my_order(): only before the store confirms it.
+    canCancel: row.status === "placed",
+  };
+}
+
 export function toOrder(row: OrderRow, items: ItemRow[]): Order {
   return {
     number: row.number,
     status: row.status,
     timeline: toTimeline(row),
+    ...cancelFields(row),
     call: { status: row.call_status ?? "not_called", attempts: row.call_attempts ?? 0, lastAt: row.last_called_at ?? null },
     paymentMethod: row.payment_method,
     recipientName: row.recipient_name,
@@ -120,7 +140,7 @@ export async function listMyOrders(supabase: Supabase, userId: string): Promise<
   const { data, error } = await supabase
     .from("orders")
     .select(
-      "number, status, pieces, total, arrives_from, arrives_to, created_at, confirmed_at, shipped_at, delivered_at, cancelled_at, order_items(id, name_en, name_ar, image_url)",
+      "number, status, pieces, total, arrives_from, arrives_to, created_at, confirmed_at, shipped_at, delivered_at, cancelled_at, cancelled_by, order_items(id, name_en, name_ar, image_url)",
     )
     // Admins can read every order: the list is always her own.
     .eq("user_id", userId)
@@ -134,6 +154,7 @@ export async function listMyOrders(supabase: Supabase, userId: string): Promise<
       number: row.number,
       status: row.status,
       timeline: toTimeline(row),
+      ...cancelFields(row),
       pieces: row.pieces,
       total: num(row.total),
       arrives: row.arrives_from && row.arrives_to ? { from: row.arrives_from, to: row.arrives_to } : null,

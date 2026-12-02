@@ -13,6 +13,7 @@ import { formatPhone, phoneDigits } from "@/lib/auth/form";
 import type { Order } from "@/lib/orders/types";
 import { useOrder } from "@/store/services/orders";
 import { whatsappUrl } from "@/theme/brand";
+import CancelOrder from "./CancelOrder";
 import { ChevronIcon, PhoneIcon, VanIcon } from "./OrderCard";
 import OrderStatusBadge from "./OrderStatusBadge";
 import OrderStepper from "./OrderStepper";
@@ -25,6 +26,7 @@ import { arrivesRange, isActive, shortDate } from "./status";
  *                    the step row (Placed · Confirmed · On its way · Delivered) with dates,
  *                    and the expected delivery days. Leather while it's on its way, white after.
  *                    No answer to our call: a WhatsApp button to confirm, right here.
+ *                    Before we confirm it: "Cancel order" (asks first, see CancelOrder).
  *   2. Your pieces   photo, name, color · size, quantity and price, each linking to the product
  *   3. Delivery address and Payment (cash on delivery: what to have ready)
  *   4. Order summary  subtotal, savings, promo, delivery, total (as the database saved them)
@@ -230,7 +232,8 @@ function StatusCard({ order }: { order: Order }) {
   } else if (order.status === "delivered") {
     message = t("orders.message.delivered", { date: shortDate(order.timeline.deliveredAt ?? order.placedAt, locale) });
   } else if (order.status === "cancelled") {
-    message = t("orders.message.cancelled", { date: shortDate(order.timeline.cancelledAt ?? order.placedAt, locale) });
+    const date = shortDate(order.timeline.cancelledAt ?? order.placedAt, locale);
+    message = t(order.cancelledBy === "customer" ? "orders.message.cancelledByYou" : "orders.message.cancelled", { date });
   } else {
     message = t("orders.message.confirmed");
   }
@@ -303,6 +306,14 @@ function StatusCard({ order }: { order: Order }) {
         <Typography variant="caption" color="muted">
           {t("orders.detail.placedOn", { date: placedOn })}
         </Typography>
+        {order.canCancel && (
+          <div className="mt-2 grid gap-2 md:flex md:items-center md:justify-between md:gap-4">
+            <Typography variant="caption" color="muted" className="text-pretty">
+              {t("orders.cancel.hint")}
+            </Typography>
+            <CancelOrder order={order} className="shrink-0" />
+          </div>
+        )}
       </div>
     </section>
   );
