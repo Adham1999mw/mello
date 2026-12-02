@@ -1,4 +1,4 @@
-import type { Order, OrderErrorCode, PlaceOrderBody } from "@/lib/orders/types";
+import type { Order, OrderErrorCode, OrderListItem, PlaceOrderBody } from "@/lib/orders/types";
 import { useCustomer } from "../hooks";
 import { api } from "./api";
 
@@ -8,7 +8,8 @@ import { api } from "./api";
  *
  *   const [placeOrder, { isLoading }] = usePlaceOrderMutation();
  *   const order = await placeOrder({ notes }).unwrap();     // { number: "N-10001", total, ... }
- *   const { order } = useOrder("N-10001");                  // the "Order placed" page
+ *   const { order } = useOrder("N-10001");                  // "Order placed", the order page
+ *   const { orders } = useMyOrders();                       // "My orders"
  *
  * Placing an order empties the ordered pieces from her bag, so the bag and its count load again.
  */
@@ -26,6 +27,7 @@ export const ordersApi = api.injectEndpoints({
       invalidatesTags: [
         { type: "Cart", id: "BAG" },
         { type: "Cart", id: "COUNT" },
+        { type: "Order", id: "LIST" },
       ],
     }),
 
@@ -34,15 +36,32 @@ export const ordersApi = api.injectEndpoints({
       transformResponse: (res: { order: Order }) => res.order,
       providesTags: (_r, _e, { number }) => [{ type: "Order", id: number }],
     }),
+
+    listOrders: build.query<OrderListItem[], { userId: string }>({
+      query: () => "orders/",
+      transformResponse: (res: { orders: OrderListItem[] }) => res.orders,
+      providesTags: [{ type: "Order", id: "LIST" }],
+    }),
   }),
 });
 
-export const { usePlaceOrderMutation, useGetOrderQuery } = ordersApi;
+export const { usePlaceOrderMutation, useGetOrderQuery, useListOrdersQuery } = ordersApi;
+
+/** Her orders, newest first. `orders` is null while loading or signed out. */
+export function useMyOrders() {
+  const { user } = useCustomer();
+  const query = useListOrdersQuery({ userId: user?.id ?? "" }, { skip: !user, refetchOnMountOrArgChange: 30 });
+  return {
+    orders: user ? (query.currentData ?? null) : null,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+}
 
 /** One of her orders. `order` is null while loading, signed out or not found. */
 export function useOrder(number: string | null) {
   const { status, user } = useCustomer();
-  const query = useGetOrderQuery({ number: number ?? "", userId: user?.id ?? "" }, { skip: !user || !number });
+  const query = useGetOrderQuery({ number: number ?? "", userId: user?.id ?? "" }, { skip: !user || !number, refetchOnMountOrArgChange: 30 });
   return {
     order: user ? (query.currentData ?? null) : null,
     isLoading: status === "loading" || (!!user && !!number && query.isLoading),

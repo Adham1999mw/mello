@@ -26,9 +26,21 @@ export type OrderLine = {
   lineTotal: number;
 };
 
+export type OrderStatus = "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+/** When the order reached each step (ISO times, null until it does). Set by admin_set_order_status. */
+export type OrderTimeline = {
+  placedAt: string;
+  confirmedAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  cancelledAt: string | null;
+};
+
 export type Order = {
   number: string;
-  status: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled";
+  status: OrderStatus;
+  timeline: OrderTimeline;
   /** The last call from the store about this order (for the customer's order page). */
   call: {
     status: "not_called" | "confirmed" | "no_answer" | "call_later" | "wrong_number" | "customer_cancelled";
@@ -41,6 +53,12 @@ export type Order = {
   phone: string;
   governorate: { code: string; name: { ar: string; en: string } };
   area: { name: { ar: string; en: string } };
+  /** The rest of the address, as it was when she ordered. */
+  street: string;
+  building: string | null;
+  floor: string | null;
+  apartment: string | null;
+  landmark: string | null;
   notes: string | null;
   pieces: number;
   subtotal: number;
@@ -61,3 +79,15 @@ export type Order = {
 
 /** POST /api/orders/ body. Everything else (address, pieces, prices) is read on the server. */
 export type PlaceOrderBody = { notes?: string };
+
+/** One row of "My orders" (GET /api/orders/): enough for the card, the rest loads on the order page. */
+export type OrderListItem = {
+  number: string;
+  status: OrderStatus;
+  timeline: OrderTimeline;
+  pieces: number;
+  total: number;
+  arrives: { from: string; to: string } | null;
+  /** The first pieces, for the photo stack on the card. */
+  previews: { name: { ar: string; en: string }; imageUrl: string | null }[];
+};

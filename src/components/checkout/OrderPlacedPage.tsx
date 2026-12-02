@@ -15,7 +15,7 @@ import { useOrder } from "@/store/services/orders";
  * /checkout/success/: "Order placed". Design: "Needle Checkout Design" → Order placed.
  *   The check seal, "Order N-10482", "Thank you, Mariam",
  *   "We'll call you on +20 … to confirm it", the amount to have ready, a short timeline
- *   (placed · confirmation call · out for delivery) and Continue shopping / My account.
+ *   (placed · confirmation call · out for delivery) and Continue shopping / Track your order.
  * The order comes from the server (GET /api/orders/:number/, ?order=N-10482): number, name,
  * phone, total and dates are all as the database saved them.
  */
@@ -101,8 +101,8 @@ function Placed({ order }: { order: Order }) {
         <Button href={localePath(locale, SHOP_NEW_PATH)} shape="field" fullWidth>
           {t("checkout.done.continue")}
         </Button>
-        <Button href={localePath(locale, "/account")} variant="outline" shape="field" fullWidth>
-          {t("checkout.done.account")}
+        <Button href={localePath(locale, `/account/orders/${order.number}`)} variant="outline" shape="field" fullWidth>
+          {t("checkout.done.track")}
         </Button>
       </div>
     </>

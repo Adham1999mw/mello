@@ -3,6 +3,8 @@ import { Button, Typography } from "@/components/ui";
 import { localePath } from "@/i18n/static";
 import { useTranslation } from "@/i18n/useTranslation";
 import { firstName } from "@/lib/auth";
+import OrderCard from "@/components/orders/OrderCard";
+import { useMyOrders } from "@/store/services/orders";
 import AccountLayout, { PhoneNudge } from "./AccountLayout";
 import { displayPhone, useAccount } from "./useAccount";
 
@@ -24,6 +26,8 @@ function Overview() {
   const { t, locale } = useTranslation();
   const { user, profile } = useAccount();
   const name = firstName(profile?.full_name);
+  const { orders } = useMyOrders();
+  const latest = orders?.[0];
 
   return (
     <div className="grid max-w-[620px] gap-6">
@@ -37,6 +41,20 @@ function Overview() {
       </div>
 
       {!profile?.phone && <PhoneNudge />}
+
+      {latest && (
+        <section aria-labelledby="account-latest-order" className="grid gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <Typography variant="subtitle" as="h2" id="account-latest-order">
+              {t("orders.latest")}
+            </Typography>
+            <Button variant="link" href={localePath(locale, "/account/orders")}>
+              {t("orders.viewAll")}
+            </Button>
+          </div>
+          <OrderCard order={latest} />
+        </section>
+      )}
 
       <section aria-labelledby="account-details" className="grid gap-3 rounded-field border border-ink/[0.08] bg-white p-5">
         <div className="flex items-center justify-between gap-3">

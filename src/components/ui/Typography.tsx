@@ -39,6 +39,8 @@ const VARIANTS = {
   bodySm: "text-sm",
   /** Captions and small meta text. */
   caption: "text-xs",
+  /** Step names under a progress stepper (order status): fits four steps across a 320px phone. */
+  step: "text-[13px] leading-tight md:text-sm rtl:text-sm",
   /** The big price on the product page. */
   priceDisplay:
     "font-display text-[28px] leading-none tabular-nums lining-nums md:text-[30px] rtl:text-[30px] rtl:font-medium",
@@ -66,6 +68,7 @@ const DEFAULT_ELEMENT: Record<TypographyVariant, ElementType> = {
   body: "p",
   bodySm: "p",
   caption: "span",
+  step: "span",
   priceDisplay: "p",
   price: "p",
   priceSm: "p",

@@ -18,11 +18,16 @@ import { displayPhone, initials, memberSince, useAccount } from "./useAccount";
 //
 //   <AccountLayout page="details">...form...</AccountLayout>
 
-export type AccountPageId = "overview" | "details" | "addresses";
+export type AccountPageId = "overview" | "details" | "addresses" | "orders";
 
-type AccountLayoutProps = { page: AccountPageId; children: ReactNode };
+type AccountLayoutProps = {
+  page: AccountPageId;
+  children: ReactNode;
+  /** Where the phone back button goes (default: the account menu) and what it says. */
+  back?: { href: string; label: string };
+};
 
-export default function AccountLayout({ page, children }: AccountLayoutProps) {
+export default function AccountLayout({ page, children, back }: AccountLayoutProps) {
   const router = useRouter();
   const { t, locale } = useTranslation();
   const { ready, profileStatus } = useAccount();
@@ -48,7 +53,11 @@ export default function AccountLayout({ page, children }: AccountLayoutProps) {
           )}
         >
           {!isOverview && (
-            <IconButton label={t("account.back")} onClick={() => router.push(localePath(locale, "/account"))} className="-ms-3 mb-2 md:hidden">
+            <IconButton
+              label={back?.label ?? t("account.back")}
+              onClick={() => router.push(localePath(locale, back?.href ?? "/account"))}
+              className="-ms-3 mb-2 md:hidden"
+            >
               <BackIcon />
             </IconButton>
           )}
@@ -148,8 +157,13 @@ function AccountMenu({ page }: { page: AccountPageId }) {
           sub={addresses.length ? t("account.menu.addressesCount", { count: formatNumber(addresses.length, locale) }) : t("account.menu.addressesNone")}
           active={page === "addresses"}
         />
-        {/* Orders come with checkout: shown now so the menu doesn't change shape later. */}
-        <MenuRow icon={<BagIcon />} label={t("account.menu.orders")} sub={t("account.menu.ordersSub")} soon={t("account.menu.soon")} />
+        <MenuRow
+          href="/account/orders"
+          icon={<BagIcon />}
+          label={t("account.menu.orders")}
+          sub={t("account.menu.ordersSub")}
+          active={page === "orders"}
+        />
       </MenuGroup>
 
       <MenuGroup title={t("account.menu.help")}>

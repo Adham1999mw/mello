@@ -1,8 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { loadOrder, sendOrderDbError, sendOrderError } from "@/lib/orders/server";
+import { listMyOrders, loadOrder, sendOrderDbError, sendOrderError } from "@/lib/orders/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
+ * GET /api/orders/  — her orders, newest first ("My orders").
+ *   200 { orders: OrderListItem[] }   401 not_authenticated
+ *
  * POST /api/orders/  { notes? }  — place an order from her bag (cash on delivery).
  *
  * The browser sends only the courier notes. The database (place_order) reads her default
@@ -16,8 +19,9 @@ import { createClient } from "@/lib/supabase/server";
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader("Cache-Control", "private, no-store");
+  if (req.method === "GET") return list(req, res);
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "GET, POST");
     return sendOrderError(res, "method_not_allowed");
   }
 
@@ -34,4 +38,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (loaded.error) return sendOrderDbError(res, "orders", loaded.error);
   if (!loaded.order) return sendOrderError(res, "server_error");
   return res.status(201).json({ order: loaded.order });
+}
+
+async function list(req: NextApiRequest, res: NextApiResponse) {
+  const supabase = createClient({ req, res });
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return sendOrderError(res, "not_authenticated");
+
+  const loaded = await listMyOrders(supabase, auth.user.id);
+  if (loaded.error) return sendOrderDbError(res, "orders", loaded.error);
+  return res.status(200).json({ orders: loaded.orders });
 }

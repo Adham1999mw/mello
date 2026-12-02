@@ -50,6 +50,7 @@ const TYPE_SCALE: TypographyVariant[] = [
   "body",
   "bodySm",
   "caption",
+  "step",
   "priceDisplay",
   "price",
   "priceSm",
